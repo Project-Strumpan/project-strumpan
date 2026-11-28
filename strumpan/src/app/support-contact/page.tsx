@@ -34,7 +34,7 @@ export default function ContactPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 xl:w-1/2 w-10/12 mx-auto">
       <Link href="/" className="mb-6 inline-block text-sm hover:underline">
         ← Tillbaka till startsidan
       </Link>
@@ -53,13 +53,13 @@ export default function ContactPage() {
 
       <form onSubmit={handleContact} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-gray-700 dark:text-(--text-color-subheadings) mb-1">
             Ticket
           </label>
           <select
             value={ticketType}
             onChange={(e) => setTicketType(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full px-3 py-2 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
           >
             <option value="SUPPORT">Support</option>
             <option value="CONTACT">Contact</option>
@@ -67,7 +67,7 @@ export default function ContactPage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-gray-700 dark:text-(--text-color-subheadings) mb-1">
             Title
           </label>
           <input
@@ -76,12 +76,12 @@ export default function ContactPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full px-3 py-2 border border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-gray-700 dark:text-(--text-color-subheadings) mb-1">
             Description
           </label>
           <textarea
@@ -90,28 +90,27 @@ export default function ContactPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             required
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
+            className="w-full px-3 py-2 border resize-none border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
           />
         </div>
-
-        <button
-          type="submit"
-          disabled={status === "submitting"}
-          className="w-full bg-black text-white py-2 px-4 rounded-md hover:bg-gray-800 transition disabled:bg-gray-400"
-        >
-          {status === "submitting" ? "Sending..." : "Send"}
-        </button>
+          <button
+            type="submit"
+            disabled={status === "submitting"}
+            className="sm:w-1/3 w-full bg-black text-white h-14 py-2 px-4 rounded-3xl hover:bg-gray-800 transition disabled:bg-gray-400"
+          >
+            {status === "submitting" ? "Sending..." : "Send"}
+          </button>
       </form>
 
-      <h2 className="font-semibold text-base text-gray-900 mb-3 pt-4">Company</h2>
+      <h2 className="font-semibold text-base text-gray-900 dark:text-(--text-color-headings) mb-3 pt-4">Company</h2>
       <p>
-        <span className="font-medium text-gray-700">Name:</span> Company Name AB
+        <span className="font-medium text-gray-700 dark:text-(--text-color-subheadings)">Name:</span> Company Name AB
       </p>
       <p>
-        <span className="font-medium text-gray-700">Org.nr:</span> 556XXX-XXXX
+        <span className="font-medium text-gray-700 dark:text-(--text-color-subheadings)">Org.nr:</span> 556XXX-XXXX
       </p>
       <p>
-        <span className="font-medium text-gray-700">Address:</span> placeholder
+        <span className="font-medium text-gray-700 dark:text-(--text-color-subheadings)">Address:</span> placeholder
       </p>
     </div>
   );
