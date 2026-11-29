@@ -24,7 +24,7 @@ button:hover {
 }
 
 .admin-light {
-  --background: #E7DDD0; /* Or #ffffff if you want standard white for admin */
+  --background: #E7DDD0; 
   --foreground: #EDE6DD;
   --surface: #EDE6DD;
   --blackOrWhite: #111;
@@ -35,7 +35,7 @@ button:hover {
   
   background-color: var(--background);
   color: var(--text-color);
-  color-scheme: light; /* Forces native inputs/scrollbars to stay light */
+  color-scheme: light; 
 }
 
 @media (prefers-color-scheme: dark) {
