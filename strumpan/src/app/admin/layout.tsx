@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import "./globals.css";
+import "../globals.css";
 
 export default function AdminLayout({
   children,
