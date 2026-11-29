@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(:not(.admin-light, .admin-light *) *));
 
 :root {
   --background: #E7DDD0;
@@ -6,6 +7,9 @@
   --surface: #EDE6DD;
   --blackOrWhite: #111;
   --button: #3A2C21;
+  --text-color: #111;
+  --text-color-headings: #111;
+  --text-color-subheadings: #3A2C21;
 }
 button:hover {
   --button: #594333;
@@ -17,6 +21,21 @@ button:hover {
   --color-surface: var(--surface);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+.admin-light {
+  --background: #E7DDD0; /* Or #ffffff if you want standard white for admin */
+  --foreground: #EDE6DD;
+  --surface: #EDE6DD;
+  --blackOrWhite: #111;
+  --button: #3A2C21;
+  --text-color: #111;
+  --text-color-headings: #111;
+  --text-color-subheadings: #3A2C21;
+  
+  background-color: var(--background);
+  color: var(--text-color);
+  color-scheme: light; /* Forces native inputs/scrollbars to stay light */
 }
 
 @media (prefers-color-scheme: dark) {

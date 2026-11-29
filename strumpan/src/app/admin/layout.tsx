@@ -7,7 +7,7 @@ export default function AdminLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="text-gray-900">
+    <div className="admin-light text-gray-900">
       <header className="border-b border-gray-300">
         <nav
           aria-label="Admin navigation"
