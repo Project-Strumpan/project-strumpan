@@ -39,7 +39,7 @@ describe("AddToCart", () => {
         renderComponent();
 
         expect(
-            screen.getByText("Lägg i varukorg")
+            screen.getByText("Lägg till i varukorgen")
         ).toBeInTheDocument();
 
         expect(
@@ -57,7 +57,7 @@ describe("AddToCart", () => {
         renderComponent();
 
         await user.click(
-            screen.getByText("Lägg i varukorg")
+            screen.getByText("Lägg till i varukorgen")
         );
 
         expect(
@@ -75,14 +75,14 @@ describe("AddToCart", () => {
         renderComponent();
 
         await user.click(
-            screen.getByText("Lägg i varukorg")
+            screen.getByText("Lägg till i varukorgen")
         );
 
         await user.click(
             screen.getByRole("button", { name: /Öka antal/i })
         );
 
-        expect(screen.getByText("2 st i varukorgen")).toBeInTheDocument();
+        expect(screen.getByText("2 st tillagda i varukorgen")).toBeInTheDocument();
     });
 
     it("The customer should be able to decrease the quantity of product to be added to the cart", async () => {
@@ -90,7 +90,7 @@ describe("AddToCart", () => {
 
         renderComponent();
         await user.click(
-            screen.getByText("Lägg i varukorg")
+            screen.getByText("Lägg till i varukorgen")
         );
 
         await user.click(
@@ -101,7 +101,7 @@ describe("AddToCart", () => {
             screen.getByRole("button", { name: /Minska antal/i })
         );
 
-        expect(screen.getByText("1 st i varukorgen")).toBeInTheDocument();
+        expect(screen.getByText("1 st tillagda i varukorgen")).toBeInTheDocument();
     });
  
     it("Buttons to change the quantity of the product shouldn’t be visible upon opening the page", async () => {
@@ -110,7 +110,7 @@ describe("AddToCart", () => {
         renderComponent();
         screen.debug()
         await user.click(
-            screen.getByText("Lägg i varukorg")
+            screen.getByText("Lägg till i varukorgen")
         );
 
         await user.click(
@@ -118,7 +118,7 @@ describe("AddToCart", () => {
         );
 
         expect(
-            screen.getByText("Lägg i varukorg")
+            screen.getByText("Lägg till i varukorgen")
         ).toBeInTheDocument();
     });
 });

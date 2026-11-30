@@ -29,69 +29,73 @@ export default function AddToCart({
   }
 
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className="flex flex-col w-full items-center gap-5">
+
       {productQuantity > 0 ? (
         <>
           {/* Quantity selector */}
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-              Antal
+          <div className="flex items-center justify-center gap-10 py-3">
+
+            <button
+              type="button"
+              onClick={() =>
+                cart.updateQuantity(product.id, productQuantity - 1)
+              }
+              className="text-2xl font-serif text-[#38291f] hover:opacity-50 transition-opacity"
+              aria-label="Minska antal"
+            >
+              −
+            </button>
+
+            <span className="min-w-7.5 text-center text-2xl font-serif text-[#211912] dark:text-(--text-color) tabular-nums">
+              {productQuantity}
             </span>
 
-            <div className="inline-flex items-center rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-sm overflow-hidden">
-              <button
-                type="button"
-                onClick={() =>
-                  cart.updateQuantity(product.id, productQuantity - 1)
-                }
-                className="w-11 h-11 flex items-center justify-center text-lg font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-40"
-                aria-label="Minska antal"
-              >
-                −
-              </button>
+            <button
+              type="button"
+              onClick={() =>
+                cart.updateQuantity(product.id, productQuantity + 1)
+              }
+              className="text-2xl font-serif text-[#38291f] hover:opacity-50 transition-opacity"
+              aria-label="Öka antal"
+            >
+              +
+            </button>
 
-              <span className="w-12 text-center text-sm font-bold text-gray-900 dark:text-white tabular-nums">
-                {productQuantity}
-              </span>
-
-              <button
-                type="button"
-                onClick={() =>
-                  cart.updateQuantity(product.id, productQuantity + 1)
-                }
-                className="w-11 h-11 flex items-center justify-center text-lg font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
-                aria-label="Öka antal"
-              >
-                +
-              </button>
-            </div>
           </div>
 
-          {/* Cart status */}
-          <div className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span className="font-medium">
-              {productQuantity} st i varukorgen
-            </span>
-          </div>
+          <p className="text-sm font-serif text-[#716153]">
+            {productQuantity} st tillagda i varukorgen
+          </p>
 
-          {/* Remove button */}
           <button
             type="button"
             onClick={() => cart.removeItem(product.id)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-400 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400 transition-colors"
+            className="text-xs text-[#9b8876] underline underline-offset-4 hover:text-[#38291f] transition-colors"
           >
-            <span aria-hidden="true">×</span>
             Ta bort från varukorgen
           </button>
         </>
       ) : (
+        /* Add to cart button */
         <button
           type="button"
           onClick={() => cart.addItem({ ...product, quantity: 1 })}
-          className="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition-colors"
+          className="
+            w-full
+            rounded-full
+            bg-[#38291f]
+            hover:bg-[#594333]
+            text-[#f4e5d2]
+            px-8
+            py-5
+            text-xl
+            font-serif
+            transition-all
+            duration-300
+          "
         >
-          Lägg i varukorg
+          Lägg till i varukorgen
         </button>
       )}
     </div>
