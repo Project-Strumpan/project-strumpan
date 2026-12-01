@@ -23,7 +23,7 @@ function App() {
               Adipiscing Elit
             </h1>
 
-            <p className="mt-6 max-w-100 font-sans text-sm leading-7 text-[#171411] dark:text-[#83411b]">
+            <p className="mt-6 max-w-100 font-sans text-sm leading-7 text-[#171411] dark:text-[#6f3a1b]">
               Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec auctor orci quis porta pellentesque. Nunc nec pellentesque ex, sit amet vulputate erat. 
               Mauris facilisis, massa quis finibus malesuada, neque mauris aliquet libero
               {/*<br className="hidden md:block" />*/}
@@ -38,7 +38,7 @@ function App() {
 
           
           <div className="md:block">
-            <img src='media/images/socks/sports socks motor.jpg'/>
+            <img src='/media/images/socks/sports socks motor.jpg'/>
             {/*<ReactPlayer height={"590px"} autoPlay={true} loop={true} muted={true} src='womens_underwear_.mp4'/>  */} 
           </div>
         </div>

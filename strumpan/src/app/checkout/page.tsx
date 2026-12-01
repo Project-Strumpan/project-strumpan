@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { Elements } from "@stripe/react-stripe-js";
+import type { StripeElementsOptions } from "@stripe/stripe-js";
 import { getStripe } from "@/lib/stripe";
 import { useCart } from "@/context/CartContext";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
@@ -37,12 +38,57 @@ export default function CheckoutPage() {
     } catch {}
   }, [customerInfo]);
 
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [clientSecret, setClientSecret] = useState<string | undefined>(undefined);
   const [stripeError, setStripeError] = useState<string | null>(null);
+  const [isDark, setIsDark] = useState(false);
   const [isLoadingPaymentIntent, setIsLoadingPaymentIntent] = useState(false);
   const [, startTransition] = useTransition();
 
   const stripePromise = getStripe();
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    const updateTheme = () => setIsDark(mediaQuery.matches);
+
+    updateTheme();
+    mediaQuery.addEventListener("change", updateTheme);
+
+    return () => mediaQuery.removeEventListener("change", updateTheme);
+  }, []);
+
+  const options: StripeElementsOptions = {
+    clientSecret,
+    ...(isDark && {
+      appearance: {
+        theme: "night" as const,
+        variables: {
+          colorPrimary: "#b99b7d",
+          colorBackground: "#262727",
+          colorText: "#f4e5d2",
+          colorTextSecondary: "#a99b8c",
+          colorTextPlaceholder: "#81776d",
+          colorDanger: "#e58b83",
+          borderRadius: "10px",
+          spacingUnit: "5px",
+        },
+        rules: {
+          ".Input": {
+            backgroundColor: "#1f2020",
+            border: "1px solid #393735",
+            boxShadow: "none",
+          },
+          ".Input:focus": {
+            border: "1px solid #b99b7d",
+            boxShadow: "0 0 0 1px #b99b7d",
+          },
+          ".Label": {
+            color: "#c5b7a8",
+          },
+        },
+      },
+    }), 
+  };
 
   // Skapa eller uppdatera PaymentIntent när varukorgen eller landet ändras
   useEffect(() => {
@@ -51,7 +97,7 @@ export default function CheckoutPage() {
     async function initPaymentIntent() {
       if (items.length === 0) {
         if (isCurrent) {
-          setClientSecret(null);
+          setClientSecret(undefined);
         }
         return;
       }
@@ -76,13 +122,13 @@ export default function CheckoutPage() {
 
         if (data.error === "STRIPE_KEYS_MISSING") {
           setStripeError(data.message);
-          setClientSecret(null);
+          setClientSecret(undefined);
         } else if (data.clientSecret) {
           setClientSecret(data.clientSecret);
           setStripeError(null);
         } else {
           setStripeError(data.message || "Kunde inte initiera betalning.");
-          setClientSecret(null);
+          setClientSecret(undefined);
         }
       } catch (err: unknown) {
         if (!isCurrent) return;
@@ -109,9 +155,9 @@ export default function CheckoutPage() {
 
   if (!isMounted) {
     return (
-      <main className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+      <main className="min-h-screen bg-background py-8 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
-          <div className="py-20 text-center text-sm text-gray-500">
+          <div className="py-20 text-center text-sm text-gray-500 dark:text-(--text-color)">
             Laddar kassan...
           </div>
         </div>
@@ -122,8 +168,8 @@ export default function CheckoutPage() {
   // Tom varukorg
   if (items.length === 0) {
     return (
-      <main className="min-h-screen bg-gray-50 py-16 px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-md text-center rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
+      <main className="min-h-screen bg-background dark:bg-background py-16 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-md text-center rounded-2xl border bg-background border-gray-200  p-8 shadow-sm">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-gray-400">
             <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
@@ -159,7 +205,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-background py-8 px-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         {/* Navigation & Header */}
         <div className="mb-6 border-b border-gray-200 pb-5">
@@ -174,7 +220,7 @@ export default function CheckoutPage() {
             <span>/</span>
             <span className="text-gray-900 font-medium">Kassa</span>
           </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl dark:text-(--text-color-headings)">
             Kassa & Betalning
           </h1>
         </div>
@@ -184,14 +230,14 @@ export default function CheckoutPage() {
           {/* Vänster kolumn: Kunduppgifter, leverans & Stripe */}
           <div className="space-y-6 lg:col-span-7">
             {/* 1. Kund- & Leveransuppgifter */}
-            <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+            <section className="rounded-2xl border border-gray-200 dark:border-(--border-color) bg-white dark:bg-foreground p-6 shadow-sm">
+              <h2 className="text-lg font-semibold dark:text-(--text-color-headings) text-gray-900 mb-4">
                 1. Leveransadress
               </h2>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-gray-700">
+                  <label className="block text-xs font-medium text-gray-700 dark:text-(--text-color-subheadings)">
                     Fullständigt namn
                   </label>
                   <input
@@ -202,12 +248,12 @@ export default function CheckoutPage() {
                     onChange={(e) =>
                       setCustomerInfo({ ...customerInfo, name: e.target.value })
                     }
-                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
+                    className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-(--input-border) px-3 py-2 text-sm shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700">
+                  <label className="block text-xs font-medium text-gray-700 dark:text-(--text-color-subheadings)">
                     E-postadress
                   </label>
                   <input
@@ -218,12 +264,12 @@ export default function CheckoutPage() {
                     onChange={(e) =>
                       setCustomerInfo({ ...customerInfo, email: e.target.value })
                     }
-                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
+                    className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-(--input-border) px-3 py-2 text-sm shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700">
+                  <label className="block text-xs font-medium text-gray-700 dark:text-(--text-color-subheadings)">
                     Telefonnummer
                   </label>
                   <input
@@ -233,12 +279,12 @@ export default function CheckoutPage() {
                     onChange={(e) =>
                       setCustomerInfo({ ...customerInfo, phone: e.target.value })
                     }
-                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
+                    className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-(--input-border) px-3 py-2 text-sm shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-gray-700">
+                  <label className="block text-xs font-medium text-gray-700 dark:text-(--text-color-subheadings)">
                     Gatuadress
                   </label>
                   <input
@@ -249,12 +295,12 @@ export default function CheckoutPage() {
                     onChange={(e) =>
                       setCustomerInfo({ ...customerInfo, street: e.target.value })
                     }
-                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
+                    className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-(--input-border) px-3 py-2 text-sm shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700">
+                  <label className="block text-xs font-medium text-gray-700 dark:text-(--text-color-subheadings)">
                     Postnummer
                   </label>
                   <input
@@ -268,12 +314,12 @@ export default function CheckoutPage() {
                         postalCode: e.target.value,
                       })
                     }
-                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
+                    className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-(--input-border) px-3 py-2 text-sm shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700">
+                  <label className="block text-xs font-medium text-gray-700 dark:text-(--text-color-subheadings)">
                     Ort
                   </label>
                   <input
@@ -284,24 +330,24 @@ export default function CheckoutPage() {
                     onChange={(e) =>
                       setCustomerInfo({ ...customerInfo, city: e.target.value })
                     }
-                    className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
+                    className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-(--input-border) px-3 py-2 text-sm shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
                   />
                 </div>
 
                 {/* Landväljare - Förberedd för EU-moms */}
                 <div className="sm:col-span-2">
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-medium text-gray-700">
+                    <label className="block text-xs font-medium text-gray-700 dark:text-(--text-color-subheadings)">
                       Land
                     </label>
-                    <span className="text-[11px] text-gray-500">
+                    <span className="text-[11px] text-gray-500 dark:text-gray-400">
                       Momssats beräknas efter leveransland
                     </span>
                   </div>
                   <select
                     value={selectedCountry}
                     onChange={handleCountryChange}
-                    className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
+                    className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-(--input-border) bg-white dark:bg-foreground px-3 py-2 text-sm shadow-sm focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900"
                   >
                     {Object.values(SUPPORTED_COUNTRIES).map((country) => (
                       <option key={country.code} value={country.code}>
@@ -314,17 +360,17 @@ export default function CheckoutPage() {
             </section>
 
             {/* 2. Stripe Betalning */}
-            <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <section className="rounded-2xl border border-gray-200 dark:border-(--border-color) bg-white dark:bg-foreground p-6 shadow-sm">
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-900">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-(--text-color-headings)">
                     2. Betalningsmetod
                   </h2>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     Kortbetalning, Apple Pay eller Google Pay via Stripe
                   </p>
                 </div>
-                <span className="rounded bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
+                <span className="rounded bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-[11px] font-medium text-gray-600 dark:text-gray-100">
                   Säker kassa
                 </span>
               </div>
@@ -376,17 +422,9 @@ export default function CheckoutPage() {
 
               {clientSecret && stripePromise && (
                 <Elements
+                  key={isDark ? "dark" : "light"}
                   stripe={stripePromise}
-                  options={{
-                    clientSecret,
-                    appearance: {
-                      theme: "stripe",
-                      variables: {
-                        colorPrimary: "#111827",
-                        borderRadius: "8px",
-                      },
-                    },
-                  }}
+                  options={options}
                 >
                   <StripePaymentForm
                     totalGross={pricing.totalGross}

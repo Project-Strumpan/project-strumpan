@@ -89,7 +89,7 @@ export default function ReturnsComplaintsPage() {
                             value={complaintEmail}
                             onChange={(e) => setComplaintEmail(e.target.value)}
                             required 
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
+                            className="w-full px-3 py-2 border border-gray-300 dark:border-(--input-border) rounded-md focus:outline-none focus:ring-2 focus:ring-black"
                         />
                     </div>
                     <div>
@@ -100,7 +100,7 @@ export default function ReturnsComplaintsPage() {
                             value={complaintDescription}
                             onChange={(e) => setComplaintDescription(e.target.value)}
                             required 
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
+                            className="w-full px-3 py-2 border border-gray-300 dark:border-(--input-border) rounded-md focus:outline-none focus:ring-2 focus:ring-black"
                         />
                     </div>
                     <button 
@@ -138,7 +138,7 @@ export default function ReturnsComplaintsPage() {
                             value={returnEmail}
                             onChange={(e) => setReturnEmail(e.target.value)}
                             required 
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
+                            className="w-full px-3 py-2 border border-gray-300 dark:border-(--input-border) rounded-md focus:outline-none focus:ring-2 focus:ring-black"
                         />
                     </div>
                     <div>
@@ -149,7 +149,7 @@ export default function ReturnsComplaintsPage() {
                             value={orderNumber}
                             onChange={(e) => setOrderNumber(e.target.value)}
                             required 
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
+                            className="w-full px-3 py-2 border border-gray-300 dark:border-(--input-border) rounded-md focus:outline-none focus:ring-2 focus:ring-black"
                         />
                     </div>
                     <div>
@@ -160,7 +160,7 @@ export default function ReturnsComplaintsPage() {
                             value={returnProduct}
                             onChange={(e) => setReturnProduct(e.target.value)}
                             required 
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-black"
+                            className="w-full px-3 py-2 border border-gray-300 dark:border-(--input-border) rounded-md focus:outline-none focus:ring-2 focus:ring-black"
                         />
                     </div>
                     <button 
