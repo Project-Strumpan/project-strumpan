@@ -25,15 +25,15 @@ export function OrderSummary({
   const totalItemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+    <div className="rounded-2xl border border-gray-200 dark:border-(--border-color) bg-white dark:bg-foreground p-6 shadow-sm">
       <div className="flex items-center justify-between border-b border-gray-100 pb-4">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">Ordersammanfattning</h2>
-          <p className="text-xs text-gray-500">Granska din beställning innan betalning</p>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-(--text-color-headings)">Ordersammanfattning</h2>
+          <p className="text-xs text-gray-500 dark:text-(--text-color-subheadings)">Granska din beställning innan betalning</p>
         </div>
         <span
           suppressHydrationWarning
-          className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700"
+          className="rounded-full bg-gray-100 dark:bg-gray-700 px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-100"
         >
           {totalItemCount} {totalItemCount === 1 ? "artikel" : "artiklar"}
         </span>
@@ -77,17 +77,17 @@ export function OrderSummary({
                   <div className="flex flex-1 flex-col justify-between">
                     <div className="flex justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-medium text-gray-900">{item.title}</h3>
+                        <h3 className="text-sm font-medium text-gray-900 dark:text-(--text-color-subheadings)">{item.title}</h3>
                         {(item.size || item.color) && (
                           <p className="text-xs text-gray-500">
                             {[item.size && `Stl: ${item.size}`, item.color].filter(Boolean).join(" • ")}
                           </p>
                         )}
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-gray-500 dark:text-(--text-color)">
                           {formatSEK(item.price)} &times; {item.quantity} st
                         </p>
                       </div>
-                      <p className="text-sm font-semibold text-gray-900">
+                      <p className="text-sm font-semibold text-gray-900 dark:text-(--text-color)">
                         {formatSEK(lineTotal)}
                       </p>
                     </div>
@@ -144,16 +144,16 @@ export function OrderSummary({
 
           {/* Pris- och momssammanfattning */}
           <div suppressHydrationWarning className="border-t border-gray-100 pt-4 space-y-2.5 text-sm">
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-gray-600 dark:text-(--text-color-subheadings)">
               <span>Varuvärde (inkl. moms)</span>
-              <span suppressHydrationWarning className="font-medium text-gray-900">
+              <span suppressHydrationWarning className="font-medium text-gray-900 dark:text-(--text-color)">
                 {formatSEK(pricing.subtotalGross)}
               </span>
             </div>
 
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-gray-600 dark:text-(--text-color-subheadings)">
               <span>Frakt</span>
-              <span suppressHydrationWarning className="font-medium text-gray-900">
+              <span suppressHydrationWarning className="font-medium text-gray-900 dark:text-(--text-color)">
                 {pricing.isFreeShipping ? (
                   <span className="text-emerald-600 font-semibold">Fri frakt</span>
                 ) : (
@@ -163,20 +163,20 @@ export function OrderSummary({
             </div>
 
             {/* Momsredovisning (VAT Breakdown) */}
-            <div suppressHydrationWarning className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600 border border-gray-100 space-y-1">
-              <div className="flex justify-between font-medium text-gray-700">
+            <div suppressHydrationWarning className="rounded-lg bg-gray-50 dark:bg-[#262727] p-3 text-xs text-gray-600 border border-gray-100 dark:border-(--border-color) space-y-1">
+              <div className="flex justify-between font-medium text-gray-700 dark:text-(--text-color)">
                 <span>Momsland</span>
                 <span>{pricing.countryName} ({pricing.countryCode})</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between dark:text-(--text-color)">
                 <span>Momssats</span>
                 <span>{pricing.vatPercentageText}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between dark:text-(--text-color)">
                 <span>Varuvärde exkl. moms</span>
                 <span suppressHydrationWarning>{formatSEK(pricing.subtotalNet)}</span>
               </div>
-              <div className="flex justify-between border-t border-gray-200/60 pt-1 font-medium text-gray-800">
+              <div className="flex justify-between border-t border-gray-200/60 pt-1 font-medium text-gray-800 dark:text-(--blackOrWhite)">
                 <span>Varav moms totalt ({pricing.vatPercentageText})</span>
                 <span suppressHydrationWarning>{formatSEK(pricing.totalVat)}</span>
               </div>
@@ -186,10 +186,10 @@ export function OrderSummary({
             <div className="border-t border-gray-200 pt-3">
               <div className="flex items-baseline justify-between">
                 <div>
-                  <span className="text-base font-bold text-gray-900">Totalt att betala</span>
-                  <p className="text-xs text-gray-500">Inklusive moms</p>
+                  <span className="text-base font-bold text-gray-900 dark:text-(--text-color-headings)">Totalt att betala</span>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Inklusive moms</p>
                 </div>
-                <span suppressHydrationWarning className="text-xl font-extrabold text-gray-900">
+                <span suppressHydrationWarning className="text-xl font-extrabold text-gray-900 dark:text-(--text-color-headings)">
                   {formatSEK(pricing.totalGross)}
                 </span>
               </div>

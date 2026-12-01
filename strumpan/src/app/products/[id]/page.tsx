@@ -39,7 +39,7 @@ export default function ProductPage({ params }: ProductPageProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#e9dfd2] flex items-center justify-center font-serif text-[#38291f]">
+      <div className="min-h-screen bg-[#e9dfd2] dark:bg-background flex items-center justify-center font-serif text-[#38291f] dark:text-(--text-color)">
         Laddar produkt...
       </div>
     );

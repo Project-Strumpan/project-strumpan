@@ -55,11 +55,12 @@ export function StripePaymentForm({ totalGross, disabled }: StripePaymentFormPro
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-gray-200 dark:border-(--border-color) bg-white dark:bg-[#262727] p-4 shadow-sm">
         <PaymentElement
           id="payment-element"
           options={{
             layout: "tabs",
+            
           }}
         />
       </div>
