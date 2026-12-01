@@ -19,6 +19,7 @@ export default function ProductPage({ params }: ProductPageProps) {
   const productId = Number(resolvedParams.id);
 
   const [product, setProduct] = useState<ProductWithVariants | null>(null);
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -28,6 +29,11 @@ export default function ProductPage({ params }: ProductPageProps) {
       .then((data) => {
         setProduct(data);
         setImageError(false);
+        const firstInStock = data.variants?.find((v) => (v.available_quantity ?? 0) > 0);
+        const initialVariant = firstInStock ?? data.variants?.[0];
+        if (initialVariant) {
+          setSelectedVariantId(initialVariant.variant_id);
+        }
       })
       .catch(() => {
         setError(true);
@@ -70,6 +76,12 @@ export default function ProductPage({ params }: ProductPageProps) {
       (acc, v) => acc + (v.available_quantity ?? 0),
       0
     ) ?? 0;
+
+  const selectedVariant =
+    product.variants?.find((v) => v.variant_id === selectedVariantId) ??
+    product.variants?.[0] ??
+    null;
+  const selectedStock = selectedVariant ? (selectedVariant.available_quantity ?? 0) : totalStock;
 
   return (
     <main className="min-h-screen bg-background px-4 py-8 sm:px-8 sm:py-12">
@@ -133,67 +145,70 @@ export default function ProductPage({ params }: ProductPageProps) {
                 </span>
               </div>
 
-              {/* Spacer */}
-              <div className="flex-1 min-h-12" />
-
-              {/* Variants */}
-              <div className="border-t border-[#d7c4ae] pt-6 mt-8">
-                <div className="flex flex-row justify-between">
-
-                  <h2 className="font-serif text-xl text-[#38291f] dark:text-(--text-color-headings) pb-4">
-                    Tillgängliga varianter
-                  </h2>
-
-                    <span
-                      className={
-                        totalStock > 0
-                          ? "text-emerald-700 pb-4"
-                          : "text-red-700"
-                      }
-                    >
-                      {totalStock > 0
-                        ? `${totalStock} st i lager`
-                        : "Slut i lager"}
-                    </span>
+              {/* Varianter och lagerstatus */}
+              <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="block font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    Tillgängliga varianter (Storlek / Färg):
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {product.variants?.length ? (
+                      product.variants.map((variant) => {
+                        const isSelected = selectedVariant?.variant_id === variant.variant_id;
+                        return (
+                          <button
+                            type="button"
+                            key={variant.variant_id}
+                            onClick={() => setSelectedVariantId(variant.variant_id)}
+                            className={`px-2.5 py-1 text-xs rounded-md border transition-colors ${
+                              isSelected
+                                ? "bg-indigo-600 text-white border-indigo-600 font-semibold"
+                                : "bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-gray-200 border-gray-200 dark:border-zinc-700 hover:border-indigo-400"
+                            }`}
+                          >
+                            {variant.size} {variant.color ? `(${variant.color})` : ""} ({variant.available_quantity} st)
+                          </button>
+                        );
+                      })
+                    ) : (
+                      <span className="text-gray-600 dark:text-gray-400">Inga storlekar tillgängliga</span>
+                    )}
+                  </div>
                 </div>
 
-                {product.variants?.length ? (
-                  <div className="flex flex-wrap gap-3">
-                    {product.variants.map((variant) => (
-                      <span
-                        key={variant.variant_id}
-                        className="border border-[#b9a58f] px-4 py-2 text-sm text-[#38291f] dark:text-(--text-color-subheadings)"
-                      >
-                        {variant.size}
-                        {variant.color
-                          ? ` / ${variant.color}`
-                          : ""}
-                        {" "}({variant.available_quantity} st)
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-[#74685d]">
-                    Inga storlekar tillgängliga
-                  </p>
-                )}
+                <div>
+                  <span className="block font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    Lagerstatus:
+                  </span>
+                  <span
+                    className={`font-medium ${
+                      totalStock > 0
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-rose-600 dark:text-rose-400"
+                    }`}
+                  >
+                    {totalStock > 0 ? `${totalStock} st i lager totalt` : "Slut i lager"}
+                  </span>
+                </div>
               </div>
 
-              {/* Add to cart */}
-              <div className="flex mt-8 justify-center">
+              {/* Köpknapp */}
+              <div className="mt-8">
                 <AddToCart
                   product={{
-                    id: String(product.product_id),
+                    id: String(selectedVariant?.variant_id ?? product.product_id),
+                    variantId: selectedVariant?.variant_id,
                     title: product.name,
                     description: product.description ?? "",
                     price: product.price,
+                    size: selectedVariant?.size,
+                    color: selectedVariant?.color ?? undefined,
                     picture_url: product.image_url,
-                    availableStock: totalStock,
+                    availableStock: selectedStock,
                   }}
-                  available={totalStock > 0}
+                  available={selectedStock > 0}
                 />
               </div>
-
             </div>
           </div>
         </div>
