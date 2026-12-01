@@ -13,9 +13,18 @@ interface StripePaymentFormProps {
   totalGross: number;
   onPaymentSuccess?: () => void;
   disabled?: boolean;
+  customer: {
+    name: string,
+    email: string,
+    street: string,
+    postalCode: string,
+    city: string,
+    phone: string,
+  };
+  countryCode: string;
 }
 
-export function StripePaymentForm({ totalGross, disabled }: StripePaymentFormProps) {
+export function StripePaymentForm({ totalGross, disabled, customer, countryCode }: StripePaymentFormProps) {
   const stripe = useStripe();
   const elements = useElements();
 
@@ -40,6 +49,17 @@ export function StripePaymentForm({ totalGross, disabled }: StripePaymentFormPro
       elements,
       confirmParams: {
         return_url: returnUrl,
+        receipt_email: customer.email,
+        shipping: {
+          name: customer.name,
+          phone: customer.phone,
+          address: {
+            line1: customer.street,
+            postal_code: customer.postalCode,
+            city: customer.city,
+            country: countryCode,
+          },
+        },
       },
     });
 

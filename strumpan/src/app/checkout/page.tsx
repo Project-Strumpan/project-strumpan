@@ -391,6 +391,8 @@ export default function CheckoutPage() {
                   <StripePaymentForm
                     totalGross={pricing.totalGross}
                     disabled={items.length === 0}
+                    customer={customerInfo}
+                    countryCode={selectedCountry}
                   />
                 </Elements>
               )}

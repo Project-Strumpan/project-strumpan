@@ -99,6 +99,7 @@ export async function POST(request: Request) {
         totalVat: pricing.totalVat.toString(),
         totalGross: pricing.totalGross.toString(),
         itemCount: items.reduce((sum, item) => sum + item.quantity, 0).toString(),
+        items: JSON.stringify(items.map((i) => [Number(i.id), i.quantity])),
       },
     });
 
