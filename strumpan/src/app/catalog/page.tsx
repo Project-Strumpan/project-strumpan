@@ -2,10 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import type { CatalogueProduct, ProductVariant, ProductWithVariants } from "@/types/product";
+import type {
+  CatalogueProduct,
+  ProductGender,
+  ProductVariant,
+  ProductWithVariants,
+} from "@/types/product";
 
 type CatalogProductItem = CatalogueProduct & {
   variants?: ProductVariant[];
+};
+
+const GENDER_LABELS: Record<ProductGender, string> = {
+  man: "Men",
+  woman: "Women",
+  uni: "Unisex",
 };
 
 function resolveImageSrc(imageUrl?: string | null): string | null {
@@ -26,12 +37,12 @@ function resolveImageSrc(imageUrl?: string | null): string | null {
 
 export default function ProductCatalog() {
   const [products, setProducts] = useState<CatalogProductItem[]>([]);
+  const [selectedGender, setSelectedGender] = useState<ProductGender | "">("");
   const [selectedSize, setSelectedSize] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Track product IDs whose images failed to load
   const [imageErrors, setImageErrors] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
@@ -41,7 +52,9 @@ export default function ProductCatalog() {
         if (!res.ok) throw new Error("Could not fetch products");
         const baseProducts: CatalogueProduct[] = await res.json();
 
-        const validProducts = baseProducts.filter((e: CatalogueProduct) => e.price > 0);
+        const validProducts = baseProducts.filter(
+          (e: CatalogueProduct) => e.price > 0
+        );
 
         const productsWithVariants = await Promise.all(
           validProducts.map(async (product: CatalogueProduct) => {
@@ -49,7 +62,11 @@ export default function ProductCatalog() {
               const detailRes = await fetch(`/api/products/${product.product_id}`);
               if (detailRes.ok) {
                 const detail: ProductWithVariants = await detailRes.json();
-                return { ...product, variants: detail.variants };
+                return {
+                  ...product,
+                  gender: product.gender ?? detail.gender ?? null,
+                  variants: detail.variants,
+                };
               }
             } catch {
               // Ignore if fetching product details fails
@@ -81,6 +98,9 @@ export default function ProductCatalog() {
 
   const filteredProducts = useMemo(() => {
     return products.filter((product: CatalogProductItem) => {
+      const matchesGender =
+        selectedGender === "" || product.gender === selectedGender;
+
       const matchesSize =
         selectedSize === "" ||
         (product.variants &&
@@ -89,9 +109,9 @@ export default function ProductCatalog() {
       const matchesPrice =
         maxPrice === "" || product.price <= Number(maxPrice);
 
-      return matchesSize && matchesPrice;
+      return matchesGender && matchesSize && matchesPrice;
     });
-  }, [products, selectedSize, maxPrice]);
+  }, [products, selectedGender, selectedSize, maxPrice]);
 
   if (loading) {
     return (
@@ -103,7 +123,10 @@ export default function ProductCatalog() {
 
   if (error) {
     return (
-      <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg" role="alert">
+      <div
+        className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg"
+        role="alert"
+      >
         {error}
       </div>
     );
@@ -123,7 +146,32 @@ export default function ProductCatalog() {
       {/* Filter section */}
       <div className="bg-foreground p-4 rounded-xl shadow-sm mb-6 flex flex-wrap items-end gap-4">
         <div className="flex flex-col gap-1.5 flex-1 min-w-[140px]">
-          <label htmlFor="size-filter" className="text-xs font-semibold text-zinc-800 uppercase tracking-wider">
+          <label
+            htmlFor="gender-filter"
+            className="text-xs font-semibold text-zinc-800 uppercase tracking-wider"
+          >
+            Gender
+          </label>
+          <select
+            id="gender-filter"
+            value={selectedGender}
+            onChange={(event) =>
+              setSelectedGender(event.target.value as ProductGender | "")
+            }
+            className="w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+          >
+            <option value="">All genders</option>
+            <option value="man">Men</option>
+            <option value="woman">Women</option>
+            <option value="uni">Unisex</option>
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1.5 flex-1 min-w-[140px]">
+          <label
+            htmlFor="size-filter"
+            className="text-xs font-semibold text-zinc-800 uppercase tracking-wider"
+          >
             Size
           </label>
           <select
@@ -142,7 +190,10 @@ export default function ProductCatalog() {
         </div>
 
         <div className="flex flex-col gap-1.5 flex-1 min-w-[140px]">
-          <label htmlFor="price-filter" className="text-xs font-semibold text-zinc-800 uppercase tracking-wider">
+          <label
+            htmlFor="price-filter"
+            className="text-xs font-semibold text-zinc-800 uppercase tracking-wider"
+          >
             Max price (kr)
           </label>
           <input
@@ -159,6 +210,7 @@ export default function ProductCatalog() {
         <button
           type="button"
           onClick={() => {
+            setSelectedGender("");
             setSelectedSize("");
             setMaxPrice("");
           }}
@@ -169,7 +221,11 @@ export default function ProductCatalog() {
       </div>
 
       <p className="text-sm text-zinc-800 mb-6">
-        Showing <span className="font-semibold text-white">{filteredProducts.length}</span> of {products.length} products
+        Showing{" "}
+        <span className="font-semibold text-white">
+          {filteredProducts.length}
+        </span>{" "}
+        of {products.length} products
       </p>
 
       {filteredProducts.length === 0 ? (
@@ -181,10 +237,12 @@ export default function ProductCatalog() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {filteredProducts.map((product: CatalogProductItem) => {
-            const totalStock = product.variants?.reduce(
-              (acc: number, v: ProductVariant) => acc + (v.available_quantity ?? 0),
-              0
-            ) ?? 0;
+            const totalStock =
+              product.variants?.reduce(
+                (acc: number, v: ProductVariant) =>
+                  acc + (v.available_quantity ?? 0),
+                0
+              ) ?? 0;
 
             const uniqueSizes = Array.from(
               new Set(product.variants?.map((v: ProductVariant) => v.size) || [])
@@ -200,7 +258,6 @@ export default function ProductCatalog() {
                 className="group flex flex-col justify-between rounded-xl bg-foreground p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md hover:border-indigo-500 dark:hover:border-indigo-500"
               >
                 <div>
-                  {/* Image container showing the image if available, otherwise "No image" */}
                   <div className="relative w-full h-48 mb-4 overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800 flex items-center justify-center">
                     {resolvedSrc && !hasImageError ? (
                       <img
@@ -221,9 +278,16 @@ export default function ProductCatalog() {
                     )}
                   </div>
 
-                  <h2 className="text-lg font-semibold text-zinc-800 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                    {product.name}
-                  </h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-lg font-semibold text-zinc-800 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                      {product.name}
+                    </h2>
+                    {product.gender && (
+                      <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
+                        {GENDER_LABELS[product.gender] ?? product.gender}
+                      </span>
+                    )}
+                  </div>
 
                   <p className="mt-2 text-sm text-gray-600 line-clamp-2">
                     {product.description || "No description available."}
