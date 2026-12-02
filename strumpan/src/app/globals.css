@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(:not(.admin-light, .admin-light *) *));
 
 :root {
   --background: #E7DDD0;
