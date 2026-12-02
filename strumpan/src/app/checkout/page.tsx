@@ -169,14 +169,14 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <main className="min-h-screen bg-background dark:bg-background py-16 px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-md text-center rounded-2xl border bg-background border-gray-200  p-8 shadow-sm">
+        <div className="mx-auto max-w-md text-center rounded-2xl border bg-foreground border-gray-200 dark:border-(--border-color) p-8 shadow-sm">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-gray-400">
             <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
             </svg>
           </div>
-          <h1 className="text-xl font-bold text-gray-900">Din varukorg är tom</h1>
-          <p className="mt-2 text-sm text-gray-500">
+          <h1 className="text-xl font-bold text-gray-900 dark:text-(--text-color-headings)">Din varukorg är tom</h1>
+          <p className="mt-2 text-sm text-gray-500 dark:text-(--text-color-subheadings)">
             Lägg till produkter i varukorgen för att slutföra ditt köp.
           </p>
           <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
