@@ -19,27 +19,54 @@ import { pool } from "@/lib/db";
 
 import type { CatalogueProduct } from "@/types/product";
 
-export async function GET() {
+export async function GET(request?: Request) {
     let connection;
 
     try {
-        connection = await pool.getConnection();
+        const genderParam = request?.url
+            ? new URL(request.url).searchParams.get("gender")?.toUpperCase()
+            : undefined;
 
-        const products = await connection.query<CatalogueProduct[]>(
-            `
-            SELECT 
-                product_id,
-                category_id,
-                product_name AS name,
-                product_description AS description,
-                price,
-                picture_url AS image_url
-            FROM Products
-            ORDER BY product_id ASC
-            `
+        const validGenders = ["MAN", "WOMEN", "UNI"];
+        const hasValidGenderFilter = Boolean(
+            genderParam && validGenders.includes(genderParam)
         );
 
-        return NextResponse.json(products, { status: 200, });
+        connection = await pool.getConnection();
+
+        const products = hasValidGenderFilter
+            ? await connection.query<CatalogueProduct[]>(
+                  `
+                  SELECT 
+                      product_id,
+                      category_id,
+                      product_name AS name,
+                      product_description AS description,
+                      price,
+                      picture_url AS image_url,
+                      gender
+                  FROM Products
+                  WHERE gender = ?
+                  ORDER BY product_id ASC
+                  `,
+                  [genderParam]
+              )
+            : await connection.query<CatalogueProduct[]>(
+                  `
+                  SELECT 
+                      product_id,
+                      category_id,
+                      product_name AS name,
+                      product_description AS description,
+                      price,
+                      picture_url AS image_url,
+                      gender
+                  FROM Products
+                  ORDER BY product_id ASC
+                  `
+              );
+
+        return NextResponse.json(products, { status: 200 });
     } catch (error) {
         console.error("Failed to fetch products", error);
         return NextResponse.json(

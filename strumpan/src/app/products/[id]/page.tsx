@@ -2,10 +2,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useContext, useState, use } from "react";
+import { useEffect, useMemo, useState, use } from "react";
 import { getProduct } from "@/lib/api-client";
-import type { ProductWithVariants } from "@/types/product";
-import { CartContext } from "@/app/CartContext";
+import type { ProductVariant, ProductWithVariants } from "@/types/product";
+import type { ProductMediaItem } from "@/types/product-media";
 import AddToCart from "../AddToCart";
 
 type ProductPageProps = {
@@ -14,21 +14,74 @@ type ProductPageProps = {
   }>;
 };
 
+type VariantWithOptionalImage = ProductVariant & {
+  image_url?: string | null;
+  picture_url?: string | null;
+};
+
+interface GalleryItem {
+  id: string;
+  media_type: "image" | "video";
+  src: string;
+  variant_id: number | null;
+  sort_order: number;
+}
+
+function resolveMediaSrc(rawPath?: string | null): string | null {
+  if (!rawPath) return null;
+
+  const trimmed = rawPath.trim();
+  if (!trimmed) return null;
+
+  const fullPath =
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("/")
+      ? trimmed
+      : `/media/images/socks/${trimmed}`;
+
+  return encodeURI(fullPath);
+}
+
+function getVariantRawImage(variant?: ProductVariant | null): string | null {
+  if (!variant) return null;
+  const v = variant as VariantWithOptionalImage;
+  return v.image_url || v.picture_url || null;
+}
+
 export default function ProductPage({ params }: ProductPageProps) {
   const resolvedParams = use(params);
   const productId = Number(resolvedParams.id);
 
   const [product, setProduct] = useState<ProductWithVariants | null>(null);
+  const [productMedia, setProductMedia] = useState<ProductMediaItem[]>([]);
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
+  const [activeMediaIndex, setActiveMediaIndex] = useState<number>(0);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [imageError, setImageError] = useState(false);
-  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
+  const [brokenMediaIds, setBrokenMediaIds] = useState<Record<string, boolean>>({});
+
+  // Håll koll på bildfel för huvudbild och enskilda varianter
+  const [mainImageError, setMainImageError] = useState(false);
+  const [variantImageErrors, setVariantImageErrors] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
-    getProduct(productId)
-      .then((data) => {
-        setProduct(data);
-        setImageError(false);
+    setLoading(true);
+    setError(false);
+    setSelectedVariantId(null);
+    setActiveMediaIndex(0);
+    setBrokenMediaIds({});
+
+    Promise.all([
+      getProduct(productId),
+      fetch(`/api/products/${productId}/media`)
+        .then((res) => (res.ok ? res.json() : []))
+        .catch(() => []),
+    ])
+      .then(([productData, mediaData]) => {
+        setProduct(productData);
+        setProductMedia(Array.isArray(mediaData) ? mediaData : []);
       })
       .catch(() => {
         setError(true);
@@ -38,182 +91,441 @@ export default function ProductPage({ params }: ProductPageProps) {
       });
   }, [productId]);
 
+  const galleryItems = useMemo<GalleryItem[]>(() => {
+    if (!product) return [];
+
+    const items: GalleryItem[] = [];
+    const seenSrcs = new Set<string>();
+
+    const sortedMedia = [...productMedia].sort((a, b) => {
+      if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
+      return a.media_id - b.media_id;
+    });
+
+    for (const media of sortedMedia) {
+      const resolved = resolveMediaSrc(media.media_url);
+      if (!resolved || seenSrcs.has(resolved)) continue;
+      seenSrcs.add(resolved);
+
+      items.push({
+        id: `media-${media.media_id}`,
+        media_type: media.media_type,
+        src: resolved,
+        variant_id: media.variant_id,
+        sort_order: media.sort_order,
+      });
+    }
+
+    const fallbackMainSrc = resolveMediaSrc(product.image_url);
+    if (fallbackMainSrc && !seenSrcs.has(fallbackMainSrc)) {
+      seenSrcs.add(fallbackMainSrc);
+      items.unshift({
+        id: "product-main",
+        media_type: "image",
+        src: fallbackMainSrc,
+        variant_id: null,
+        sort_order: -1,
+      });
+    }
+
+    for (const variant of product.variants ?? []) {
+      const variantSrc = resolveMediaSrc(getVariantRawImage(variant));
+      if (variantSrc && !seenSrcs.has(variantSrc)) {
+        seenSrcs.add(variantSrc);
+        items.push({
+          id: `variant-${variant.variant_id}`,
+          media_type: "image",
+          src: variantSrc,
+          variant_id: variant.variant_id,
+          sort_order: 9999,
+        });
+      }
+    }
+
+    return items;
+  }, [product, productMedia]);
+
+  function handleSelectVariant(variantId: number) {
+    const isAlreadySelected = selectedVariantId === variantId;
+    const nextVariantId = isAlreadySelected ? null : variantId;
+    setSelectedVariantId(nextVariantId);
+
+    // Jump to the first media item linked to this variant if one exists
+    if (nextVariantId !== null) {
+      const matchingIndex = galleryItems.findIndex(
+        (item) => item.variant_id === nextVariantId
+      );
+      if (matchingIndex !== -1) {
+        setActiveMediaIndex(matchingIndex);
+      }
+    }
+  }
+
+  function handlePrevMedia() {
+    if (galleryItems.length <= 1) return;
+    setActiveMediaIndex((prev) =>
+      prev === 0 ? galleryItems.length - 1 : prev - 1
+    );
+  }
+
+  function handleNextMedia() {
+    if (galleryItems.length <= 1) return;
+    setActiveMediaIndex((prev) =>
+      prev === galleryItems.length - 1 ? 0 : prev + 1
+    );
+  }
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#e9dfd2] dark:bg-background flex items-center justify-center font-serif text-[#38291f] dark:text-(--text-color)">
-        Laddar produkt...
+      <div className="w-full max-w-4xl mx-auto px-4 py-16 text-center text-gray-500">
+        Loading product...
       </div>
     );
   }
 
   if (error || !product) {
     return (
-      <div className="min-h-screen bg-[#e9dfd2] flex flex-col items-center justify-center px-6 text-center">
-        <h1 className="text-3xl font-serif text-[#38291f] mb-3">
-          Produkten kunde inte hittas
+      <div className="w-full max-w-4xl mx-auto px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+          Product not found
         </h1>
-        <p className="text-[#74685d] mb-6">
-          Produkten du söker existerar inte eller så uppstod ett fel.
+        <p className="text-gray-600 dark:text-gray-400 mb-6">
+          The product you are looking for does not exist or an error occurred.
         </p>
         <Link
           href="/catalog"
           className="underline text-[#38291f]"
         >
-          ← Tillbaka till produktlistan
+          ← Back to products
         </Link>
       </div>
     );
   }
 
-  // Calculate total stock
   const totalStock =
     product.variants?.reduce(
       (acc, v) => acc + (v.available_quantity ?? 0),
       0
     ) ?? 0;
 
-  // The cart holds variants, not products: the server prices and books stock per variant_id.
   const selectedVariant =
-    product.variants?.find((v) => v.variant_id === selectedVariantId) ??
-    product.variants?.find((v) => v.available_quantity > 0);
+    product.variants?.find((v) => v.variant_id === selectedVariantId) ?? null;
+
+  const isSelectionValid =
+    selectedVariant !== null && (selectedVariant.available_quantity ?? 0) > 0;
+
+  const safeIndex =
+    galleryItems.length > 0
+      ? Math.min(activeMediaIndex, galleryItems.length - 1)
+      : 0;
+  const activeMedia = galleryItems[safeIndex] ?? null;
+  const isActiveMediaBroken = activeMedia
+    ? Boolean(brokenMediaIds[activeMedia.id])
+    : false;
+
+  const variantLinkedCount =
+    selectedVariantId !== null
+      ? galleryItems.filter((item) => item.variant_id === selectedVariantId).length
+      : 0;
+
+  const cartPictureUrl =
+    (activeMedia?.media_type === "image" ? activeMedia.src : null) ??
+    galleryItems.find((item) => item.media_type === "image")?.src ??
+    product.image_url;
 
   return (
-    <main className="min-h-screen bg-background px-4 py-8 sm:px-8 sm:py-12">
-      <div className="max-w-337.5 mx-auto">
-        <Link
-          href="/catalog"
-          className="inline-block mb-6 text-sm text-[#74685d] hover:text-[#38291f] transition-colors"
-        >
-          ← Tillbaka till produktlistan
-        </Link>
+    <div className="w-full max-w-4xl mx-auto px-4 py-8">
+      <Link
+        href="/"
+        className="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 mb-6 transition-colors"
+      >
+        ← Back to products
+      </Link>
 
-        {/* Product container */}
-        <div className="bg-foreground min-h-162.5 p-6 sm:p-10 lg:p-14">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
-
-            {/* Product images */}
-            <div className="flex flex-col sm:flex-row gap-4">
-
-              {/* Main product image */}
-              <div className="w-full sm:flex-1 h-100 sm:h-137.5 lg:h-157.5 overflow-hidden">
-
-                {product.image_url && !imageError ? (
+      <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+          {/* Left column: Scrollable Media Viewer + Highlighted Thumbnails */}
+          <div className="space-y-4">
+            <div className="relative w-full aspect-square overflow-hidden rounded-xl bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 flex items-center justify-center group">
+              {activeMedia && !isActiveMediaBroken ? (
+                activeMedia.media_type === "image" ? (
                   <img
-                    src={product.image_url}
-                    alt={product.name}
+                    src={activeMedia.src}
+                    alt={
+                      selectedVariant
+                        ? `${product.name} - ${selectedVariant.size}${
+                            selectedVariant.color
+                              ? ` (${selectedVariant.color})`
+                              : ""
+                          }`
+                        : product.name
+                    }
+                    onError={() =>
+                      setBrokenMediaIds((prev) => ({
+                        ...prev,
+                        [activeMedia.id]: true,
+                      }))
+                    }
                     className="w-full h-full object-cover"
-                    onError={() => setImageError(true)}
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-[#8b7968]">
-                    <span className="text-5xl mb-3">◇</span>
-                    <span className="text-sm font-serif">
-                      Ingen produktbild tillgänglig
-                    </span>
-                  </div>
-                )}
+                  <video
+                    key={activeMedia.src}
+                    src={activeMedia.src}
+                    controls
+                    playsInline
+                    className="w-full h-full object-cover"
+                  />
+                )
+              ) : (
+                <span className="text-sm text-gray-400 dark:text-gray-500 font-medium">
+                  No media available
+                </span>
+              )}
 
+              {/* Previous / Next navigation arrows */}
+              {galleryItems.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePrevMedia}
+                    aria-label="Previous media"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 dark:bg-zinc-900/90 text-gray-900 dark:text-white border border-gray-200 dark:border-zinc-700 shadow flex items-center justify-center hover:bg-white dark:hover:bg-zinc-800 transition"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextMedia}
+                    aria-label="Next media"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 dark:bg-zinc-900/90 text-gray-900 dark:text-white border border-gray-200 dark:border-zinc-700 shadow flex items-center justify-center hover:bg-white dark:hover:bg-zinc-800 transition"
+                  >
+                    ›
+                  </button>
+
+                  <span className="absolute bottom-3 right-3 px-2.5 py-0.5 rounded-full text-xs font-medium bg-black/65 text-white">
+                    {safeIndex + 1} / {galleryItems.length}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {/* Horizontal scrollable thumbnail strip with variant highlights */}
+            {galleryItems.length > 1 && (
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    Media ({galleryItems.length})
+                  </span>
+                  {selectedVariant && variantLinkedCount > 0 && (
+                    <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                      {variantLinkedCount} linked to selected variant
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex gap-2.5 overflow-x-auto p-1">
+                  {galleryItems.map((item, index) => {
+                    const isCurrent = index === safeIndex;
+                    const isBroken = Boolean(brokenMediaIds[item.id]);
+                    const isVariantMatch =
+                      selectedVariantId !== null &&
+                      item.variant_id === selectedVariantId;
+
+                    let borderClasses =
+                      "border-gray-200 dark:border-zinc-700 hover:border-indigo-400";
+
+                    if (isCurrent && isVariantMatch) {
+                      borderClasses =
+                        "border-indigo-600 ring-2 ring-amber-400 shadow-sm";
+                    } else if (isCurrent) {
+                      borderClasses =
+                        "border-indigo-600 ring-2 ring-indigo-500/40";
+                    } else if (isVariantMatch) {
+                      borderClasses =
+                        "border-amber-500 ring-2 ring-amber-400/50";
+                    } else if (selectedVariantId !== null && variantLinkedCount > 0) {
+                      borderClasses =
+                        "border-gray-200 dark:border-zinc-700 opacity-55 hover:opacity-100";
+                    }
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveMediaIndex(index)}
+                        title={
+                          isVariantMatch
+                            ? "Linked to selected variant"
+                            : `Media ${index + 1}`
+                        }
+                        className={`relative w-16 h-16 shrink-0 rounded-lg overflow-hidden border-2 flex items-center justify-center bg-gray-100 dark:bg-zinc-800 transition ${borderClasses}`}
+                      >
+                        {isBroken ? (
+                          <span className="text-[10px] text-gray-400 text-center px-1">
+                            Broken
+                          </span>
+                        ) : item.media_type === "image" ? (
+                          <img
+                            src={item.src}
+                            alt={`${product.name} thumbnail ${index + 1}`}
+                            onError={() =>
+                              setBrokenMediaIds((prev) => ({
+                                ...prev,
+                                [item.id]: true,
+                              }))
+                            }
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="relative w-full h-full flex items-center justify-center bg-zinc-900 text-white">
+                            <video
+                              src={item.src}
+                              muted
+                              preload="metadata"
+                              className="w-full h-full object-cover opacity-75"
+                            />
+                            <span className="absolute text-xs font-bold bg-black/70 px-1.5 py-0.5 rounded">
+                              ▶
+                            </span>
+                          </div>
+                        )}
+
+                        {isVariantMatch && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-1 ring-black/40"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right column: Product details, variants and Add to Cart */}
+          <div className="flex flex-col gap-6">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+                {product.name}
+              </h1>
+              <p className="mt-3 text-base text-gray-600 dark:text-gray-300 leading-relaxed">
+                {product.description || "No description available."}
+              </p>
+            </div>
+
+            <div className="border-t border-b border-gray-100 dark:border-zinc-800 py-4 my-2 flex items-baseline justify-between">
+              <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                Price
+              </span>
+              <span className="text-2xl font-bold text-gray-900 dark:text-white">
+                {product.price} kr
+              </span>
+            </div>
+
+            {/* Variants & Stock */}
+            <div className="space-y-4 text-sm">
+              <div>
+                <span className="block font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                  Select size / variant:
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {product.variants?.length ? (
+                    product.variants.map((variant) => {
+                      const isOutOfStock = (variant.available_quantity ?? 0) <= 0;
+                      const isSelected = selectedVariantId === variant.variant_id;
+
+                      const linkedMedia = galleryItems.find(
+                        (item) =>
+                          item.variant_id === variant.variant_id &&
+                          item.media_type === "image" &&
+                          !brokenMediaIds[item.id]
+                      );
+
+                      return (
+                        <button
+                          key={variant.variant_id}
+                          type="button"
+                          disabled={isOutOfStock}
+                          onClick={() => handleSelectVariant(variant.variant_id)}
+                          className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors ${
+                            isOutOfStock
+                              ? "bg-gray-50 dark:bg-zinc-900 text-gray-400 dark:text-zinc-600 border-gray-200 dark:border-zinc-800 line-through cursor-not-allowed"
+                              : isSelected
+                              ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                              : "bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-gray-200 border-gray-200 dark:border-zinc-700 hover:border-indigo-500"
+                          }`}
+                        >
+                          {linkedMedia && (
+                            <img
+                              src={linkedMedia.src}
+                              alt=""
+                              className="w-5 h-5 rounded object-cover shrink-0"
+                            />
+                          )}
+                          <span>
+                            {variant.size}{" "}
+                            {variant.color ? `(${variant.color})` : ""} (
+                            {variant.available_quantity} in stock)
+                          </span>
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <span className="text-gray-600 dark:text-gray-400">
+                      No sizes available
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <span className="block font-semibold text-gray-700 dark:text-gray-300">
+                  Availability:
+                </span>
+                <span
+                  className={`font-medium ${
+                    totalStock > 0
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-rose-600 dark:text-rose-400"
+                  }`}
+                >
+                  {selectedVariant
+                    ? `${selectedVariant.available_quantity} in stock for selected size`
+                    : totalStock > 0
+                    ? `${totalStock} in stock total`
+                    : "Out of stock"}
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-col py-2 lg:py-0">
-              <div>
-                <span className="text-xs tracking-[0.2em] uppercase text-[#8b7968]">
-                  Produkt #{product.product_id}
-                </span>
-
-                <h1 className="mt-4 text-3xl sm:text-4xl lg:text-5xl font-serif font-normal leading-tight text-[#211912] dark:text-(--text-color-headings)">
-                  {product.name}
-                </h1>
-
-                <p className="mt-6 text-base sm:text-lg leading-relaxed font-serif text-[#716153] dark:text-(--text-color-subheadings)">
-                  {product.description ||
-                    "Ingen beskrivning tillgänglig."}
+            {/* Add to Cart */}
+            <div className="mt-2">
+              {!selectedVariant && totalStock > 0 && (
+                <p className="text-xs text-amber-600 dark:text-amber-400 mb-2 font-medium">
+                  Please select a size above before adding the product to your cart.
                 </p>
+              )}
+
+              <div className={!isSelectionValid ? "pointer-events-none opacity-50" : ""}>
+                <AddToCart
+                  product={{
+                    id: String(product.product_id),
+                    title: selectedVariant
+                      ? `${product.name} (${selectedVariant.size}${
+                          selectedVariant.color ? ` - ${selectedVariant.color}` : ""
+                        })`
+                      : product.name,
+                    description: product.description ?? "",
+                    price: product.price,
+                    picture_url: cartPictureUrl,
+                    availableStock: selectedVariant?.available_quantity ?? 0,
+                  }}
+                  available={isSelectionValid}
+                />
               </div>
-
-              {/* Price */}
-              <div className="mt-12 text-center">
-                <span className="text-2xl font-serif text-[#211912] dark:text-(--text-color-headings)">
-                  {product.price} kr
-                </span>
-              </div>
-
-              {/* Spacer */}
-              <div className="flex-1 min-h-12" />
-
-              {/* Variants */}
-              <div className="border-t border-[#d7c4ae] pt-6 mt-8">
-                <div className="flex flex-row justify-between">
-
-                  <h2 className="font-serif text-xl text-[#38291f] dark:text-(--text-color-headings) pb-4">
-                    Tillgängliga varianter
-                  </h2>
-
-                    <span
-                      className={
-                        totalStock > 0
-                          ? "text-emerald-700 pb-4"
-                          : "text-red-700"
-                      }
-                    >
-                      {totalStock > 0
-                        ? `${totalStock} st i lager`
-                        : "Slut i lager"}
-                    </span>
-                </div>
-
-                {product.variants?.length ? (
-                  <div className="flex flex-wrap gap-3" role="group" aria-label="Välj storlek">
-                    {product.variants.map((variant) => (
-                      <button
-                        type="button"
-                        key={variant.variant_id}
-                        onClick={() => setSelectedVariantId(variant.variant_id)}
-                        disabled={variant.available_quantity <= 0}
-                        aria-pressed={variant.variant_id === selectedVariant?.variant_id}
-                        className="border border-[#b9a58f] px-4 py-2 text-sm text-[#38291f] dark:text-(--text-color-subheadings) aria-pressed:bg-[#38291f] aria-pressed:text-[#f4e5d2] disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        {variant.size}
-                        {variant.color
-                          ? ` / ${variant.color}`
-                          : ""}
-                        {" "}({variant.available_quantity} st)
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-[#74685d]">
-                    Inga storlekar tillgängliga
-                  </p>
-                )}
-              </div>
-
-              {/* Add to cart */}
-              <div className="flex mt-8 justify-center">
-                {selectedVariant ? (
-                  <AddToCart
-                    key={selectedVariant.variant_id}
-                    product={{
-                      id: String(selectedVariant.variant_id),
-                      title: product.name,
-                      description: product.description ?? "",
-                      price: product.price,
-                      picture_url: product.image_url,
-                      size: selectedVariant.size,
-                      color: selectedVariant.color ?? undefined,
-                      availableStock: selectedVariant.available_quantity,
-                    }}
-                    available
-                  />
-                ) : (
-                  <AddToCart
-                    product={{ id: "", title: product.name, description: "", price: product.price, availableStock: 0 }}
-                    available={false}
-                  />
-                )}
-              </div>
-
             </div>
           </div>
         </div>
