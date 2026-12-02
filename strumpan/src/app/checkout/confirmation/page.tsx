@@ -71,7 +71,7 @@ function ConfirmationContent() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="mb-8 rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+      <div className="mb-8 rounded-2xl border border-gray-200 bg-white dark:bg-foreground dark:border-(--border-color) p-8 text-center shadow-sm">
         {isSuccess ? (
           <>
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
@@ -79,18 +79,18 @@ function ConfirmationContent() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-(--text-color-headings) sm:text-3xl">
               Tack för din beställning!
             </h1>
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="mt-2 text-sm text-gray-600 dark:text-(--text-color-subheadings)">
               Din betalning har behandlats och godkänts.
             </p>
 
             <div className="mt-4 flex flex-wrap justify-center gap-3">
               {paymentIntentId && (
-                <div className="inline-block rounded-lg bg-gray-50 px-4 py-2 text-xs text-gray-600 border border-gray-200">
-                  <span className="font-medium text-gray-800">Referens-ID:</span>{" "}
-                  <code className="font-mono text-gray-900">{paymentIntentId}</code>
+                <div className="inline-block rounded-lg bg-gray-50 dark:bg-gray-700 px-4 py-2 text-xs text-gray-600 border border-gray-200 dark:border-(--border-color)">
+                  <span className="font-medium text-gray-800 dark:text-gray-100">Referens-ID:</span>{" "}
+                  <code className="font-mono text-gray-900 dark:text-gray-50">{paymentIntentId}</code>
                 </div>
               )}
               {createdOrder && (
@@ -196,7 +196,7 @@ function ConfirmationContent() {
 
 export default function ConfirmationPage() {
   return (
-    <main className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8 dark:bg-background">
       <Suspense
         fallback={
           <div className="mx-auto max-w-md text-center py-12 text-sm text-gray-500">
