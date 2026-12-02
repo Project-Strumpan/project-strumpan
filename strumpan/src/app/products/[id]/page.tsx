@@ -530,6 +530,6 @@ export default function ProductPage({ params }: ProductPageProps) {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
