@@ -18,6 +18,7 @@ function ConfirmationContent() {
     order_id: number;
     order_status: string;
   } | null>(null);
+  const [orderFailed, setOrderFailed] = useState(false);
 
   // Använd en ref för att säkerställa att anropet körs exakt EN gång och aldrig loopar
   const hasSubmittedRef = useRef(false);
@@ -40,66 +41,26 @@ function ConfirmationContent() {
         } catch {}
       }
 
-      let customerData = {
-        name: "Klarna Kund",
-        email: `klarna-${paymentIntentId.slice(-6)}@example.com`,
-        phone: "+46700000000",
-      };
-      let addressData = {
-        street: "Strumpgatan 12",
-        postalCode: "111 22",
-        city: "Stockholm",
-        country: "Sverige",
-      };
-
-      try {
-        const savedCustomer = sessionStorage.getItem("strumpan_checkout_customer");
-        if (savedCustomer) {
-          const parsed = JSON.parse(savedCustomer);
-          if (parsed.name) customerData.name = parsed.name;
-          if (parsed.email) customerData.email = parsed.email;
-          if (parsed.phone) customerData.phone = parsed.phone;
-          if (parsed.street) addressData.street = parsed.street;
-          if (parsed.postalCode) addressData.postalCode = parsed.postalCode;
-          if (parsed.city) addressData.city = parsed.city;
-        }
-      } catch {}
-
       fetch("/api/orders/from-payment", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          transactionId: paymentIntentId,
-          paymentMethod: "klarna",
-          paymentStatus: "paid",
-          customer: customerData,
-          address: addressData,
-          items:
-            orderItemsSnapshot.length > 0
-              ? orderItemsSnapshot.map((item) => ({
-                  variantId: Number(item.id) || 1,
-                  quantity: item.quantity,
-                  unitPrice: item.price,
-                }))
-              : [{ variantId: 1, quantity: 1, unitPrice: 89 }],
-          totalCost: orderPricingSnapshot.totalGross || 89,
-        }),
+        body: JSON.stringify({ transactionId: paymentIntentId }),
       })
         .then((res) => res.json())
         .then((data) => {
-          if (data.order) {
-            const orderInfo = {
-              order_id: data.order.order_id,
-              order_status: data.order.order_status,
-            };
-            setCreatedOrder(orderInfo);
-            try {
-              sessionStorage.setItem(sessionKey, JSON.stringify(orderInfo));
-            } catch {}
-          }
+          if (!data.order) throw new Error(data.message ?? "Ingen order returnerades.");
+          const orderInfo = {
+            order_id: data.order.order_id,
+            order_status: data.order.order_status,
+          };
+          setCreatedOrder(orderInfo);
+          try {
+            sessionStorage.setItem(sessionKey, JSON.stringify(orderInfo));
+          } catch {}
         })
         .catch((err) => {
           console.error("Kunde inte spara order i MariaDB:", err);
+          setOrderFailed(true);
         });
     }
   }, [redirectStatus, paymentIntentId]);
@@ -139,6 +100,13 @@ function ConfirmationContent() {
                 </div>
               )}
             </div>
+
+            {orderFailed && (
+              <p role="alert" className="mx-auto mt-4 max-w-lg rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                Your payment went through, but we couldn&apos;t register your order. Please contact customer service
+                and give them payment ID <code className="font-mono font-semibold">{paymentIntentId}</code> so we can help you.
+              </p>
+            )}
 
             <div className="mt-6 flex flex-wrap justify-center gap-4">
               <Link

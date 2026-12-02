@@ -59,6 +59,9 @@ export const DEFAULT_DEMO_ITEMS: CartItem[] = [
   },
 ];
 
+// v2: item ids are variant ids. Carts saved under the old key held product ids, so they are dropped.
+const CART_STORAGE_KEY = "strumpan_cart_v2";
+
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -71,7 +74,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   // att SSR:s tomma initialvärde skriver över en befintlig varukorg.
   useEffect(() => {
     try {
-      const stored = localStorage.getItem("strumpan_cart");
+      const stored = localStorage.getItem(CART_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
@@ -92,7 +95,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      localStorage.setItem("strumpan_cart", JSON.stringify(items));
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
     } catch (err) {
       console.error("Kunde inte spara varukorg i localStorage:", err);
     }

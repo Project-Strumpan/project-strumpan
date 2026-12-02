@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS Orders (
     order_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     order_status ENUM('created', 'paid', 'packed', 'shipped', 'delivered', 'cancelled', 'returned') NOT NULL,
     total_cost DECIMAL(12, 2) NOT NULL CHECK (total_cost >= 0),
+    confirmation_sent_at DATETIME NULL,
     FOREIGN KEY (customer_id) REFERENCES Customers(customer_id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (delivery_address_id) REFERENCES Addresses(address_id)

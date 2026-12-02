@@ -22,6 +22,7 @@ export default function ProductPage({ params }: ProductPageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
 
   useEffect(() => {
     getProduct(productId)
@@ -70,6 +71,11 @@ export default function ProductPage({ params }: ProductPageProps) {
       (acc, v) => acc + (v.available_quantity ?? 0),
       0
     ) ?? 0;
+
+  // The cart holds variants, not products: the server prices and books stock per variant_id.
+  const selectedVariant =
+    product.variants?.find((v) => v.variant_id === selectedVariantId) ??
+    product.variants?.find((v) => v.available_quantity > 0);
 
   return (
     <main className="min-h-screen bg-background px-4 py-8 sm:px-8 sm:py-12">
@@ -158,18 +164,22 @@ export default function ProductPage({ params }: ProductPageProps) {
                 </div>
 
                 {product.variants?.length ? (
-                  <div className="flex flex-wrap gap-3">
+                  <div className="flex flex-wrap gap-3" role="group" aria-label="Välj storlek">
                     {product.variants.map((variant) => (
-                      <span
+                      <button
+                        type="button"
                         key={variant.variant_id}
-                        className="border border-[#b9a58f] px-4 py-2 text-sm text-[#38291f] dark:text-(--text-color-subheadings)"
+                        onClick={() => setSelectedVariantId(variant.variant_id)}
+                        disabled={variant.available_quantity <= 0}
+                        aria-pressed={variant.variant_id === selectedVariant?.variant_id}
+                        className="border border-[#b9a58f] px-4 py-2 text-sm text-[#38291f] dark:text-(--text-color-subheadings) aria-pressed:bg-[#38291f] aria-pressed:text-[#f4e5d2] disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {variant.size}
                         {variant.color
                           ? ` / ${variant.color}`
                           : ""}
                         {" "}({variant.available_quantity} st)
-                      </span>
+                      </button>
                     ))}
                   </div>
                 ) : (
@@ -181,17 +191,27 @@ export default function ProductPage({ params }: ProductPageProps) {
 
               {/* Add to cart */}
               <div className="flex mt-8 justify-center">
-                <AddToCart
-                  product={{
-                    id: String(product.product_id),
-                    title: product.name,
-                    description: product.description ?? "",
-                    price: product.price,
-                    picture_url: product.image_url,
-                    availableStock: totalStock,
-                  }}
-                  available={totalStock > 0}
-                />
+                {selectedVariant ? (
+                  <AddToCart
+                    key={selectedVariant.variant_id}
+                    product={{
+                      id: String(selectedVariant.variant_id),
+                      title: product.name,
+                      description: product.description ?? "",
+                      price: product.price,
+                      picture_url: product.image_url,
+                      size: selectedVariant.size,
+                      color: selectedVariant.color ?? undefined,
+                      availableStock: selectedVariant.available_quantity,
+                    }}
+                    available
+                  />
+                ) : (
+                  <AddToCart
+                    product={{ id: "", title: product.name, description: "", price: product.price, availableStock: 0 }}
+                    available={false}
+                  />
+                )}
               </div>
 
             </div>

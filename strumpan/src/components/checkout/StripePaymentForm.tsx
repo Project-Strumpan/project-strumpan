@@ -39,7 +39,7 @@ export function StripePaymentForm({ totalGross, disabled, customer, countryCode 
       return;
     }
 
-    if (!customer.name || !customer.email || !customer.postalCode || customer.city || !customer.email.includes("@")) {
+    if (!customer.name.trim() || !customer.email.trim() || !customer.street.trim() || !customer.postalCode.trim() || !customer.city.trim() || !customer.email.includes("@")) {
       setErrorMessage("Please enter all obligatory fields.");
       return;
     }

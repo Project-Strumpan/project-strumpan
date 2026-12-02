@@ -1,3 +1,5 @@
+// First import: sets up the Next.js request-scope storage before next/server loads.
+import { withRequestScope } from "./helpers/request-scope";
 import { describe, it, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { pool } from "../lib/db";
@@ -237,155 +239,134 @@ describe("PRO-13: Order creation on payment success (MariaDB & Klarna)", () => {
   });
 
   describe("API Endpoint POST /api/orders/from-payment", () => {
-    it("ska returnera HTTP 201 och skapad order vid godkänd Klarna-betalning", async () => {
-      let queryCount = 0;
-      mockConnection.query = async (sql: string, params?: any[]) => {
-        queryCalls.push({ sql, params });
-        queryCount++;
+    // 2 x variant 1 (89 kr) + 1 x variant 2 (129 kr) = 307 kr + 39 kr frakt
+    const succeededIntent = {
+      id: "pi_verified_klarna_succeeded_999",
+      status: "succeeded",
+      amount: 34600,
+      currency: "sek",
+      receipt_email: "erik.johansson@example.se",
+      metadata: { countryCode: "SE", items: JSON.stringify([[1, 2], [2, 1]]) },
+      shipping: {
+        name: "Erik Johansson",
+        phone: "+46701234567",
+        address: { line1: "Drottninggatan 10", line2: null, postal_code: "111 51", city: "Stockholm", country: "SE" },
+      },
+      latest_charge: { payment_method_details: { type: "klarna" } },
+    };
 
-        if (queryCount === 1) return []; // Idempotens
-        if (queryCount === 2) return []; // Kundfinns ej
-        if (queryCount === 3) return { insert_id: 10 }; // Kund insert
-        if (queryCount === 4) return { insert_id: 20 }; // Adress insert
-        if (queryCount === 5) return { insert_id: 30 }; // Order insert
-        if (queryCount === 6) return { insert_id: 40 }; // Item 1 insert
-        if (queryCount === 7) return { affected_rows: 1 }; // Inventory 1 update
-        if (queryCount === 8) return { insert_id: 41 }; // Item 2 insert
-        if (queryCount === 9) return { affected_rows: 1 }; // Inventory 2 update
-        if (queryCount === 10) return { insert_id: 50 }; // Payment insert
-        return [];
-      };
-
-      const request = new NextRequest("http://localhost:3000/api/orders/from-payment", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validKlarnaPaymentInput),
-      });
-
-      const response = await handlePostPaymentOrder(request);
-      assert.equal(response.status, 201);
-
-      const json = await response.json();
-      assert.equal(json.success, true);
-      assert.equal(json.order.order_id, 30);
-      assert.equal(json.order.order_status, "paid");
-      assert.equal(json.order.payment.payment_method, "klarna");
-    });
-
-    it("ska returnera HTTP 400 och neka att spara order om betalningen inte är godkänd", async () => {
-      const request = new NextRequest("http://localhost:3000/api/orders/from-payment", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...validKlarnaPaymentInput,
-          paymentStatus: "failed",
-        }),
-      });
-
-      const response = await handlePostPaymentOrder(request);
-      assert.equal(response.status, 400);
-
-      const json = await response.json();
-      assert.equal(json.error, "PAYMENT_NOT_COMPLETED");
-      assert.match(json.message, /Inga obetalda ordrar sparas/);
-    });
-
-    it("ska returnera HTTP 400 vid ogiltig JSON", async () => {
-      const request = new NextRequest("http://localhost:3000/api/orders/from-payment", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "ogiltig-json-string",
-      });
-
-      const response = await handlePostPaymentOrder(request);
-      assert.equal(response.status, 400);
-
-      const json = await response.json();
-      assert.equal(json.error, "INVALID_JSON");
-    });
-
-    it("ska verifiera med Stripe och neka order om Stripe rapporterar att betalningen inte är godkänd ('requires_payment_method')", async () => {
-      // Mocka Stripe server instance som returnerar en obetald intent
+    const mockStripe = (intent: object) =>
       setStripeServerInstance({
-        paymentIntents: {
-          retrieve: async (id: string) => ({
-            id,
-            status: "requires_payment_method",
-            amount: 30700,
-            currency: "sek",
-            payment_method_types: ["klarna"],
-          }),
-        },
+        paymentIntents: { retrieve: async (id: string) => ({ ...intent, id }) },
       } as any);
 
-      const request = new NextRequest("http://localhost:3000/api/orders/from-payment", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...validKlarnaPaymentInput,
-          transactionId: "pi_real_looking_intent_123",
-          paymentStatus: "paid", // Klienten påstår felaktigt att betalning är klar
-        }),
-      });
+    let afterTasks: unknown[] = [];
+    const post = async (body: string) => {
+      const scoped = await withRequestScope(() =>
+        handlePostPaymentOrder(
+          new NextRequest("http://localhost:3000/api/orders/from-payment", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body,
+          })
+        )
+      );
+      afterTasks = scoped.afterTasks;
+      return scoped.result;
+    };
 
-      const response = await handlePostPaymentOrder(request);
+    beforeEach(() => {
+      let insertId = 10;
+      mockConnection.query = async (sql: string, params?: any[]) => {
+        queryCalls.push({ sql, params });
+        if (sql.includes("FROM Product_variants")) {
+          return [
+            { variant_id: 1, price: "89.00", product_name: "Strumpa A" },
+            { variant_id: 2, price: "129.00", product_name: "Strumpa B" },
+          ];
+        }
+        if (sql.includes("INSERT")) return { insert_id: insertId++ };
+        return [];
+      };
+    });
+
+    after(() => setStripeServerInstance(null));
+
+    it("ska returnera HTTP 400 vid ogiltig JSON", async () => {
+      const response = await post("ogiltig-json-string");
       assert.equal(response.status, 400);
+      assert.equal((await response.json()).error, "INVALID_JSON");
+    });
 
+    it("ska returnera HTTP 503 när Stripe inte är konfigurerat", async () => {
+      const key = process.env.STRIPE_SECRET_KEY;
+      delete process.env.STRIPE_SECRET_KEY;
+      setStripeServerInstance(null);
+      try {
+        const response = await post(JSON.stringify({ transactionId: "pi_x" }));
+        assert.equal(response.status, 503);
+      } finally {
+        if (key !== undefined) process.env.STRIPE_SECRET_KEY = key;
+      }
+    });
+
+    it("ska neka order om Stripe rapporterar att betalningen inte är godkänd", async () => {
+      mockStripe({ ...succeededIntent, status: "requires_payment_method" });
+      const response = await post(JSON.stringify({ transactionId: "pi_x", paymentStatus: "paid" }));
+      assert.equal(response.status, 400);
       const json = await response.json();
       assert.equal(json.error, "STRIPE_PAYMENT_NOT_SUCCEEDED");
       assert.match(json.message, /requires_payment_method/);
     });
 
-    it("ska verifiera med Stripe och spara order med Klarna när Stripe bekräftar 'succeeded'", async () => {
-      // Mocka Stripe server instance som bekräftar lyckad Klarna-betalning
-      setStripeServerInstance({
-        paymentIntents: {
-          retrieve: async (id: string) => ({
-            id,
-            status: "succeeded",
-            amount: 30700,
-            currency: "sek",
-            payment_method_types: ["klarna"],
-          }),
-        },
-      } as any);
-
-      let queryCount = 0;
-      mockConnection.query = async (sql: string, params?: any[]) => {
-        queryCalls.push({ sql, params });
-        queryCount++;
-
-        if (queryCount === 1) return []; // Idempotens
-        if (queryCount === 2) return []; // Kundfinns ej
-        if (queryCount === 3) return { insert_id: 10 }; // Kund insert
-        if (queryCount === 4) return { insert_id: 20 }; // Adress insert
-        if (queryCount === 5) return { insert_id: 30 }; // Order insert
-        if (queryCount === 6) return { insert_id: 40 }; // Item 1 insert
-        if (queryCount === 7) return { affected_rows: 1 }; // Inventory 1 update
-        if (queryCount === 8) return { insert_id: 41 }; // Item 2 insert
-        if (queryCount === 9) return { affected_rows: 1 }; // Inventory 2 update
-        if (queryCount === 10) return { insert_id: 50 }; // Payment insert
-        return [];
-      };
-
-      const request = new NextRequest("http://localhost:3000/api/orders/from-payment", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...validKlarnaPaymentInput,
-          transactionId: "pi_verified_klarna_succeeded_999",
-          paymentStatus: "succeeded",
-        }),
-      });
-
-      const response = await handlePostPaymentOrder(request);
+    it("ska ignorera klientens priser och spara order med Stripes kund- och Klarna-data", async () => {
+      mockStripe(succeededIntent);
+      const response = await post(
+        JSON.stringify({ ...validKlarnaPaymentInput, transactionId: "pi_verified_klarna_succeeded_999", totalCost: 1 })
+      );
       assert.equal(response.status, 201);
 
       const json = await response.json();
-      assert.equal(json.success, true);
       assert.equal(json.order.order_status, "paid");
       assert.equal(json.order.payment.payment_method, "klarna");
-      assert.equal(json.order.payment.payment_status, "paid");
+      assert.equal(json.order.payment.transaction_id, "pi_verified_klarna_succeeded_999");
+      assert.equal(json.order.total_cost, 346);
+      assert.deepEqual(
+        json.order.items.map((i: any) => [i.variant_id, i.quantity, i.unit_price]),
+        [[1, 2, 89], [2, 1, 129]]
+      );
+      assert.equal(afterTasks.length, 1, "order confirmation email should be scheduled");
+      const customerInsert = queryCalls.find((c) => c.sql.includes("INSERT INTO Customers"));
+      assert.equal(customerInsert?.params?.[1], "erik.johansson@example.se");
+    });
+
+    it("ska sätta betalmetod 'stripe' för kortbetalning", async () => {
+      mockStripe({ ...succeededIntent, latest_charge: { payment_method_details: { type: "card" } } });
+      const response = await post(JSON.stringify({ transactionId: "pi_card" }));
+      assert.equal(response.status, 201);
+      assert.equal((await response.json()).order.payment.payment_method, "stripe");
+    });
+
+    it("ska returnera HTTP 400 om betalt belopp inte matchar databaspriserna", async () => {
+      mockStripe({ ...succeededIntent, amount: 100 });
+      const response = await post(JSON.stringify({ transactionId: "pi_x" }));
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).error, "AMOUNT_MISMATCH");
+      assert.equal(afterTasks.length, 0, "no email without an order");
+    });
+
+    it("ska returnera HTTP 400 om leveransadress saknas på PaymentIntent", async () => {
+      mockStripe({ ...succeededIntent, shipping: null });
+      const response = await post(JSON.stringify({ transactionId: "pi_x" }));
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).error, "MISSING_PAYMENT_DATA");
+    });
+
+    it("ska returnera HTTP 400 om metadata.items saknas", async () => {
+      mockStripe({ ...succeededIntent, metadata: {} });
+      const response = await post(JSON.stringify({ transactionId: "pi_x" }));
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).error, "INVALID_PAYMENT_METADATA");
     });
   });
 });

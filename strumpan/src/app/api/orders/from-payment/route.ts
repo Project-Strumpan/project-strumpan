@@ -1,75 +1,114 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import type Stripe from "stripe";
 import { createPaidOrder, OrderCreationError } from "@/lib/order-service";
-import { verifyStripePayment, getStripeServer } from "@/lib/stripe-server";
+import { getStripeServer } from "@/lib/stripe-server";
+import { calculateOrderPricing } from "@/lib/pricing";
+import { getVariantPrices } from "@/lib/pricing-server";
+import { sendOrderConfirmationOnce } from "@/lib/order-email";
 import type { CreatePaidOrderInput } from "@/types/order";
 
+const bad = (error: string, message: string, status = 400) =>
+  NextResponse.json({ error, message }, { status });
+
 export async function POST(request: NextRequest) {
-  let body: CreatePaidOrderInput;
-
+  let transactionId: unknown;
   try {
-    body = await request.json();
+    ({ transactionId } = await request.json());
   } catch {
-    return NextResponse.json(
-      { error: "INVALID_JSON", message: "Request body måste vara giltig JSON." },
-      { status: 400 }
+    return bad("INVALID_JSON", "Request body måste vara giltig JSON.");
+  }
+  if (typeof transactionId !== "string" || !transactionId.startsWith("pi_")) {
+    return bad("INVALID_TRANSACTION_ID", "Ett giltigt Stripe PaymentIntent-ID krävs.");
+  }
+
+  const stripe = getStripeServer();
+  if (!stripe) {
+    return bad("STRIPE_NOT_CONFIGURED", "Betalningar kan inte verifieras just nu.", 503);
+  }
+
+  let pi: Stripe.PaymentIntent;
+  try {
+    pi = await stripe.paymentIntents.retrieve(transactionId, { expand: ["latest_charge"] });
+  } catch (stripeErr: unknown) {
+    const errMessage = stripeErr instanceof Error ? stripeErr.message : "Okänt Stripe-fel";
+    return bad("STRIPE_VERIFICATION_FAILED", `Transaktionen kunde inte verifieras mot Stripe: ${errMessage}`);
+  }
+
+  if (pi.status !== "succeeded") {
+    return bad(
+      "STRIPE_PAYMENT_NOT_SUCCEEDED",
+      `Betalningen kunde inte verifieras hos Stripe (status hos Stripe: '${pi.status}'). Inga obetalda ordrar sparas.`
     );
   }
 
-  // 1. Grundläggande statuskontroll från anroparen
-  const isPaid =
-    body.paymentStatus === "paid" ||
-    body.paymentStatus === "succeeded" ||
-    body.paymentStatus === "authorized";
-
-  if (!isPaid) {
-    return NextResponse.json(
-      {
-        error: "PAYMENT_NOT_COMPLETED",
-        message:
-          "Order skapas inte eftersom betalningen inte är godkänd. Inga obetalda ordrar sparas.",
-      },
-      { status: 400 }
-    );
-  }
-
-  // 2. Stripe Server-Side Verifiering: Fråga Stripe direkt med hemlig API-nyckel
-  // om transaktions-ID är ett Stripe PaymentIntent (börjar med pi_)
-  const isStripeIntent = body.transactionId?.startsWith("pi_");
-  const stripeServer = getStripeServer();
-
-  if (isStripeIntent && stripeServer) {
-    try {
-      const verification = await verifyStripePayment(body.transactionId);
-
-      if (!verification.verified) {
-        return NextResponse.json(
-          {
-            error: "STRIPE_PAYMENT_NOT_SUCCEEDED",
-            message: `Betalningen kunde inte verifieras hos Stripe (status hos Stripe: '${verification.status}'). Inga obetalda ordrar sparas.`,
-          },
-          { status: 400 }
-        );
-      }
-
-      // Uppdatera metod baserat på vad Stripe bekräftar (t.ex. Klarna)
-      if (verification.paymentMethod === "klarna") {
-        body.paymentMethod = "klarna";
-      }
-    } catch (stripeErr: unknown) {
-      const errMessage =
-        stripeErr instanceof Error ? stripeErr.message : "Okänt Stripe-fel";
-      return NextResponse.json(
-        {
-          error: "STRIPE_VERIFICATION_FAILED",
-          message: `Transaktionen kunde inte verifieras mot Stripe: ${errMessage}`,
-        },
-        { status: 400 }
-      );
+  // metadata.items sätts av create-payment-intent som [[variantId, quantity], ...]
+  let lines: [number, number][];
+  try {
+    lines = JSON.parse(pi.metadata?.items ?? "");
+    if (
+      !Array.isArray(lines) ||
+      lines.length === 0 ||
+      !lines.every(
+        (l) => Array.isArray(l) && Number.isInteger(l[0]) && l[0] > 0 && Number.isInteger(l[1]) && l[1] > 0
+      )
+    ) {
+      throw new Error();
     }
+  } catch {
+    return bad("INVALID_PAYMENT_METADATA", "Betalningen saknar giltiga orderrader.");
   }
 
   try {
-    const orderResult = await createPaidOrder(body);
+    const prices = await getVariantPrices(lines.map(([id]) => id));
+    if (lines.some(([id]) => !prices.has(id))) {
+      return bad("UNKNOWN_VARIANT", "Ordern innehåller en okänd artikel.");
+    }
+
+    const items = lines.map(([id, quantity]) => ({ variantId: id, quantity, unitPrice: prices.get(id)!.price }));
+    const pricing = calculateOrderPricing(
+      items.map((i) => ({ id: i.variantId, title: "", description: "", price: i.unitPrice, quantity: i.quantity })),
+      pi.metadata.countryCode
+    );
+
+    if (Math.round(pricing.totalGross * 100) !== pi.amount) {
+      return bad("AMOUNT_MISMATCH", "Betalt belopp stämmer inte med orderns pris.");
+    }
+
+    const charge = pi.latest_charge as Stripe.Charge | null;
+    const addr = pi.shipping?.address;
+    if (
+      !charge?.payment_method_details ||
+      !pi.receipt_email ||
+      !pi.shipping?.name ||
+      !addr?.line1 ||
+      !addr.postal_code ||
+      !addr.city ||
+      !addr.country
+    ) {
+      return bad("MISSING_PAYMENT_DATA", "Betalningen saknar kund-, adress- eller betalmetodsuppgifter.");
+    }
+
+    const input: CreatePaidOrderInput = {
+      transactionId: pi.id,
+      paymentMethod: charge.payment_method_details.type === "klarna" ? "klarna" : "stripe",
+      paymentStatus: pi.status,
+      customer: {
+        name: pi.shipping.name,
+        email: pi.receipt_email,
+        phone: pi.shipping.phone ?? undefined,
+      },
+      address: {
+        street: [addr.line1, addr.line2].filter(Boolean).join(", "),
+        postalCode: addr.postal_code,
+        city: addr.city,
+        country: addr.country,
+      },
+      items,
+      totalCost: pricing.totalGross,
+    };
+
+    const orderResult = await createPaidOrder(input);
+    after(() => sendOrderConfirmationOnce(orderResult.order_id));
 
     const status = orderResult.alreadyExists ? 200 : 201;
     return NextResponse.json(
@@ -84,17 +123,11 @@ export async function POST(request: NextRequest) {
     );
   } catch (error: unknown) {
     if (error instanceof OrderCreationError) {
-      return NextResponse.json(
-        { error: "ORDER_CREATION_FAILED", message: error.message },
-        { status: error.statusCode }
-      );
+      return bad("ORDER_CREATION_FAILED", error.message, error.statusCode);
     }
 
     console.error("Serverfel vid skapande av order efter betalning:", error);
     const message = error instanceof Error ? error.message : "Internt databasfel.";
-    return NextResponse.json(
-      { error: "INTERNAL_ERROR", message },
-      { status: 500 }
-    );
+    return bad("INTERNAL_ERROR", message, 500);
   }
 }
