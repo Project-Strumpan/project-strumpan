@@ -3,55 +3,68 @@
  * Author: Alan Tokarev
  * Date: 2026-10-04
  * Dependencies: next/server, @/lib/db -> mariadb, .env.local, @/types/product
- */
+ * 
+ * Template endpoint request:
+    const response = await fetch("/api/products");
+    if (!response.ok) {
+        throw new Error("Could not fetch products");
+    }
+
+    const products = await response.json();
+ * 
+*/
 
 import { NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 
 import type { CatalogueProduct } from "@/types/product";
 
-export async function GET(request: Request) {
+export async function GET(request?: Request) {
     let connection;
 
     try {
-        const { searchParams } = new URL(request.url);
-        const genderParam = searchParams.get("gender")?.toUpperCase();
+        const genderParam = request?.url
+            ? new URL(request.url).searchParams.get("gender")?.toUpperCase()
+            : undefined;
+
         const validGenders = ["MAN", "WOMEN", "UNI"];
-        const hasValidGenderFilter = genderParam && validGenders.includes(genderParam);
+        const hasValidGenderFilter = Boolean(
+            genderParam && validGenders.includes(genderParam)
+        );
 
         connection = await pool.getConnection();
 
-        const query = hasValidGenderFilter
-            ? `
-            SELECT 
-                product_id,
-                category_id,
-                product_name AS name,
-                product_description AS description,
-                price,
-                picture_url AS image_url,
-                gender
-            FROM Products
-            WHERE gender = ?
-            ORDER BY product_id ASC
-            `
-            : `
-            SELECT 
-                product_id,
-                category_id,
-                product_name AS name,
-                product_description AS description,
-                price,
-                picture_url AS image_url,
-                gender
-            FROM Products
-            ORDER BY product_id ASC
-            `;
-
-        const products = await connection.query<CatalogueProduct[]>(
-            query,
-            hasValidGenderFilter ? [genderParam] : []
-        );
+        const products = hasValidGenderFilter
+            ? await connection.query<CatalogueProduct[]>(
+                  `
+                  SELECT 
+                      product_id,
+                      category_id,
+                      product_name AS name,
+                      product_description AS description,
+                      price,
+                      picture_url AS image_url,
+                      gender
+                  FROM Products
+                  WHERE gender = ?
+                  ORDER BY product_id ASC
+                  `,
+                  [genderParam]
+              )
+            : await connection.query<CatalogueProduct[]>(
+                  `
+                  SELECT 
+                      product_id,
+                      category_id,
+                      product_name AS name,
+                      product_description AS description,
+                      price,
+                      picture_url AS image_url,
+                      gender
+                  FROM Products
+                  ORDER BY product_id ASC
+                  `
+              );
 
         return NextResponse.json(products, { status: 200 });
     } catch (error) {
