@@ -3,6 +3,7 @@ import React from "react";
 import { useContext } from "react"
 import { CartContext } from "@/app/CartContext";
 import Link from "next/link";
+import Cartitems from "@/components/Cart/CartItems";
 
 export default function CartPage() {
   const cart = useContext(CartContext);
@@ -27,7 +28,6 @@ export default function CartPage() {
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
-          {/* Cart items */}
           <section className="rounded-2xl border border-gray-200 dark:border-(--border-color) bg-foreground dark:bg-(--foreground2) p-6 shadow-sm">
             <div className="mb-6 flex items-center justify-between border-b border-gray-100 pb-5">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-(--text-color-headings)">
@@ -39,69 +39,14 @@ export default function CartPage() {
               </span>
             </div>
 
+            {/* List of items in the cart */}
             <div className="divide-y divide-gray-100">
               {cartItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex gap-4 py-6 first:pt-0 last:pb-0"
-                >
-                  {/* Image */}
-                  <img
-                    src={item.picture_url || ""}
-                    aria-hidden="true"
-                    className="h-24 w-24 rounded-xl object-cover sm:h-28 sm:w-28"
-                  />
-
-                  {/* Details */}
-                  <div className="flex min-w-0 flex-1 flex-col justify-between">
-                    <div className="flex justify-between gap-4">
-                      <div>
-                        <h3 className="font-medium text-gray-900 dark:text-gray-200">
-                          {item.title}
-                        </h3>
-                        <p className="mt-1 text-sm text-gray-500">
-                          {item.description}
-                        </p>
-                      </div>
-
-                      <p className="font-medium text-gray-900 dark:text-gray-200" aria-label={"price of " + item.title} > 
-                        {(item.price * item.quantity).toFixed(2)} kr
-                      </p>
-                    </div>
-
-                    <div className="mt-4 flex items-center justify-between">
-                      {/* Quantity */}
-                      <div className="flex items-center rounded-lg border border-gray-200 dark:border-gray-400">
-                        <button
-                          className="flex h-8 w-8 items-center justify-center text-gray-500 transition hover:bg-gray-50 hover:text-gray-900"
-                          aria-label="Decrease quantity" onClick={() => cart!.removeOneFromCart(item.id)}
-                        >
-                          −
-                        </button>
-
-                        <span className="w-8 text-center text-sm dark:text-gray-200 font-medium">
-                          {item.quantity}
-                        </span>
-
-                        <button
-                          className="flex h-8 w-8 items-center justify-center text-gray-500 transition hover:bg-gray-50 hover:text-gray-900"
-                          aria-label="Increase quantity" onClick={() => cart!.addOneToCart(item.id)}
-                        >
-                          +
-                        </button>
-                      </div>
-
-                      <button className="text-sm font-medium text-gray-500 transition hover:text-red-600" onClick={() => cart!.deleteFromCart(item.id)}>
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                <Cartitems key={item.id} product={item}/>
               ))}
             </div>
           </section>
 
-          {/* Order summary */}
           <aside className="h-fit rounded-2xl border border-gray-200 dark:border-(--border-color) bg-foreground dark:bg-(--foreground2) p-6 shadow-sm lg:sticky lg:top-8">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-(--text-color-headings)">
               Order summary
