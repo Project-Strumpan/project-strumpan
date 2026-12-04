@@ -5,8 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import DarkLogo from '../../public/AEP-white.png';
 import LightLogo from '../../public/AEP.png';
-import CartButton from "./CartButton"
-
+import CartCount from "./Cart/CartCount"
 
 export default async function Navbar() {
     let user = null;
@@ -18,6 +17,7 @@ export default async function Navbar() {
     } catch {
         // Auth0 är inte konfigurerat i lokal miljö
     }
+
 
     return (
         <div className="flex top-10 z-30 mx-auto w-29/30 items-center justify-between px-6 py-2 rounded-md bg-olive-200 dark:bg-(--navbar)">
@@ -37,7 +37,10 @@ export default async function Navbar() {
                     width={60}
                 />
             </Link>
-            <CartButton fill="var(--blackOrWhite)"/>
+
+            <div className="ml-auto flex items-center">
+                <CartCount />
+            </div>
             <div>
                 {user ? <LogoutButton /> : <LoginButton />}
             </div>
