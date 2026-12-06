@@ -26,9 +26,8 @@ export default function CartCount() {
             {/* hover bridge */}
             {isOpen && (
                 <div
-                    className="absolute bg-white z-59 w-full max-w-md top-5 h-lvh"
+                    className="absolute z-59 w-full max-w-md top-5 h-5/6"
                     onMouseEnter={() => setIsOpen(true)}
-
                 />
             )}
 
