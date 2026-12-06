@@ -1,7 +1,8 @@
 import { CartContext, CartItem } from "@/context/CartContext"
 import { useContext } from "react"
+import Image from "next/image";
 
-export default function Cartitems ({ product }: { product: any }) {
+export default function Cartitems ({ product }: { product: CartItem }) {
     const cart = useContext(CartContext)
     return (
     <div
@@ -9,10 +10,13 @@ export default function Cartitems ({ product }: { product: any }) {
         className="flex gap-4 py-6 first:pt-0 last:pb-0"
     >
         {/* Image */}
-        <img
-        src={product.picture_url || ""}
-        aria-hidden="true"
-        className="h-24 w-24 rounded-xl object-cover sm:h-28 sm:w-28"
+        <Image
+            src={product.picture_url || ""}
+            alt=""
+            aria-hidden="true"
+            width={112}
+            height={112}
+            className="h-24 w-24 rounded-xl object-cover sm:h-28 sm:w-28"
         />
 
         {/* Details */}
