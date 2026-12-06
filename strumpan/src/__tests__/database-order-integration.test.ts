@@ -1,20 +1,41 @@
+// First import: sets up the Next.js request-scope storage before next/server loads.
+import { withRequestScope } from "./helpers/request-scope";
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { pool } from "../lib/db";
 import { createPaidOrder } from "../lib/order-service";
 import { POST as handlePostOrder } from "../app/api/orders/from-payment/route";
 import { NextRequest } from "next/server";
+import { setStripeServerInstance } from "../lib/stripe-server";
+import { getVariantPrices } from "../lib/pricing-server";
+import { calculateOrderPricing } from "../lib/pricing";
 
 describe("MariaDB Live Integration: Databasvalidering av sparade ordrar och varor", () => {
   let createdOrderIds: number[] = [];
   let testCustomerEmails: string[] = [];
+  let originalStockLevels: { variant_id: number; quantity: number }[] = [];
 
-  // Verifiera att databasen är tillgänglig
+  // Verifiera att databasen är tillgänglig och säkra lagersaldo för testet
   before(async () => {
     try {
       const conn = await pool.getConnection();
       const [row] = await conn.query<any[]>("SELECT DATABASE() AS db");
       assert.ok(row.db, "MariaDB-databasen måste vara vald och ansluten.");
+
+      // Spara nuvarande lagersaldo för varianterna 1–6
+      const rows = await conn.query<any[]>(
+        "SELECT variant_id, quantity FROM Inventory WHERE variant_id BETWEEN 1 AND 6"
+      );
+      originalStockLevels = rows.map((r) => ({
+        variant_id: Number(r.variant_id),
+        quantity: Number(r.quantity),
+      }));
+
+      // Sätt saldot till minst 10 så att testerna aldrig slår i 0
+      await conn.query(
+        "UPDATE Inventory SET quantity = GREATEST(quantity, 10) WHERE variant_id BETWEEN 1 AND 6"
+      );
+
       conn.release();
     } catch (err) {
       console.error("Kunde inte ansluta till MariaDB i integrationstest:", err);
@@ -22,10 +43,19 @@ describe("MariaDB Live Integration: Databasvalidering av sparade ordrar och varo
     }
   });
 
-  // Städa upp eventuella testordrar och avsluta anslutningen
+  // Städa upp eventuella testordrar, återställ lagersaldon och avsluta anslutningen
   after(async () => {
     try {
       const conn = await pool.getConnection();
+
+      // Återställ sparade lagersaldon så att testerna är icke-destruktiva
+      for (const item of originalStockLevels) {
+        await conn.query(
+          "UPDATE Inventory SET quantity = ? WHERE variant_id = ?",
+          [item.quantity, item.variant_id]
+        );
+      }
+
       for (const orderId of createdOrderIds) {
         await conn.query("DELETE FROM Orders WHERE order_id = ?", [orderId]);
       }
@@ -324,34 +354,40 @@ describe("MariaDB Live Integration: Databasvalidering av sparade ordrar och varo
   });
 
   it("ska validera API endpoint POST /api/orders/from-payment direkt mot MariaDB", async () => {
-    const testTxId = `api_klarna_tx_${Date.now()}`;
+    const testTxId = `pi_api_klarna_tx_${Date.now()}`;
     const testEmail = `api.test.${Date.now()}@strumpan.test`;
     testCustomerEmails.push(testEmail);
+
+    const [{ price }] = [...(await getVariantPrices([6])).values()];
+    setStripeServerInstance({
+      paymentIntents: {
+        retrieve: async (id: string) => ({
+          id,
+          status: "succeeded",
+          amount: calculateOrderPricing(
+            [{ id: 6, title: "", description: "", price, quantity: 1 }],
+            "SE"
+          ).totalGrossInOre,
+          receipt_email: testEmail,
+          metadata: { countryCode: "SE", items: JSON.stringify([[6, 1]]) },
+          shipping: {
+            name: "API Testare",
+            phone: "0701112233",
+            address: { line1: "API Gatan 5", postal_code: "111 22", city: "Stockholm", country: "SE" },
+          },
+          latest_charge: { payment_method_details: { type: "klarna" } },
+        }),
+      },
+    } as any);
 
     const request = new NextRequest("http://localhost:3000/api/orders/from-payment", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        transactionId: testTxId,
-        paymentMethod: "klarna",
-        paymentStatus: "paid",
-        customer: {
-          name: "API Testare",
-          email: testEmail,
-          phone: "0701112233",
-        },
-        address: {
-          street: "API Gatan 5",
-          postalCode: "111 22",
-          city: "Stockholm",
-          country: "Sverige",
-        },
-        items: [{ variantId: 6, quantity: 1, unitPrice: 109.0 }],
-        totalCost: 109.0,
-      }),
+      body: JSON.stringify({ transactionId: testTxId }),
     });
 
-    const response = await handlePostOrder(request);
+    const { result: response, afterTasks } = await withRequestScope(() => handlePostOrder(request));
+    assert.equal(afterTasks.length, 1, "order confirmation email should be scheduled");
     assert.equal(response.status, 201);
 
     const data = await response.json();

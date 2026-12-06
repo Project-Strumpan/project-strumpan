@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(:not(.admin-light, .admin-light *) *));
 
 :root {
   --background: #E7DDD0;
@@ -39,6 +38,9 @@ button:hover {
 }
 
 @media (prefers-color-scheme: dark) {
+  ::placeholder {
+    color:#807e7d;
+  }
   :root {
     --background: #181a1b;
     --foreground:#1f2020;
@@ -47,8 +49,10 @@ button:hover {
     --text-color-headings: #dd562a;
     --text-color-subheadings: #f0bda0;
     --text-footer1: #d6d4d1;
+    --border-color: var(--color-gray-800);
+    --input-border: #393735;
     --navbar: #252524;
-    --blackOrWhite: #ffffffbe;
+    --blackOrWhite: #ffffffea;
   }
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   PaymentElement,
   useStripe,
@@ -11,11 +12,19 @@ import { formatSEK } from "@/lib/pricing";
 interface StripePaymentFormProps {
   totalGross: number;
   onPaymentSuccess?: () => void;
-  onBeforeConfirm?: () => boolean;
   disabled?: boolean;
+  customer: {
+    name: string,
+    email: string,
+    street: string,
+    postalCode: string,
+    city: string,
+    phone: string,
+  };
+  countryCode: string;
 }
 
-export function StripePaymentForm({ totalGross, onBeforeConfirm, disabled }: StripePaymentFormProps) {
+export function StripePaymentForm({ totalGross, disabled, customer, countryCode }: StripePaymentFormProps) {
   const stripe = useStripe();
   const elements = useElements();
 
@@ -25,13 +34,13 @@ export function StripePaymentForm({ totalGross, onBeforeConfirm, disabled }: Str
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
-    if (onBeforeConfirm && !onBeforeConfirm()) {
-      setErrorMessage("Fyll i alla obligatoriska leveransuppgifter ovan innan du betalar.");
+    if (!stripe || !elements) {
+      // Stripe har inte laddats ännu
       return;
     }
 
-    if (!stripe || !elements) {
-      // Stripe har inte laddats ännu
+    if (!customer.name.trim() || !customer.email.trim() || !customer.street.trim() || !customer.postalCode.trim() || !customer.city.trim() || !customer.email.includes("@")) {
+      setErrorMessage("Please enter all obligatory fields.");
       return;
     }
 
@@ -45,6 +54,17 @@ export function StripePaymentForm({ totalGross, onBeforeConfirm, disabled }: Str
       elements,
       confirmParams: {
         return_url: returnUrl,
+        receipt_email: customer.email,
+        shipping: {
+          name: customer.name,
+          phone: customer.phone,
+          address: {
+            line1: customer.street,
+            postal_code: customer.postalCode,
+            city: customer.city,
+            country: countryCode,
+          },
+        },
       },
     });
 
@@ -61,19 +81,27 @@ export function StripePaymentForm({ totalGross, onBeforeConfirm, disabled }: Str
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-gray-200 dark:border-(--border-color) bg-white dark:bg-[#262727] p-4 shadow-sm">
         <PaymentElement
           id="payment-element"
           options={{
             layout: "tabs",
+            
           }}
         />
       </div>
 
       {errorMessage && (
-        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700 border border-red-200">
+        <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 border border-red-200 space-y-2">
           <p className="font-medium">Betalningsfel</p>
           <p>{errorMessage}</p>
+          <p className="text-xs">
+            Försök igen ovan eller{" "}
+            <Link href="/cart" className="font-semibold underline hover:text-red-900">
+              gå tillbaka till varukorgen
+            </Link>
+            .
+          </p>
         </div>
       )}
 

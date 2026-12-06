@@ -28,7 +28,7 @@ export default function CartPage() {
 
         <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
           {/* Cart items */}
-          <section className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-foreground dark:bg-(--foreground2) p-6 shadow-sm">
+          <section className="rounded-2xl border border-gray-200 dark:border-(--border-color) bg-foreground dark:bg-(--foreground2) p-6 shadow-sm">
             <div className="mb-6 flex items-center justify-between border-b border-gray-100 pb-5">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-(--text-color-headings)">
                 Cart items
@@ -102,7 +102,7 @@ export default function CartPage() {
           </section>
 
           {/* Order summary */}
-          <aside className="h-fit rounded-2xl border border-gray-200 dark:border-gray-800 bg-foreground dark:bg-(--foreground2) p-6 shadow-sm lg:sticky lg:top-8">
+          <aside className="h-fit rounded-2xl border border-gray-200 dark:border-(--border-color) bg-foreground dark:bg-(--foreground2) p-6 shadow-sm lg:sticky lg:top-8">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-(--text-color-headings)">
               Order summary
             </h2>
