@@ -7,7 +7,7 @@ import Cartitems from "@/components/Cart/CartItems";
 
 export default function CartPage() {
   const cart = useContext(CartContext);
-  let cartItems = cart!.items;
+  const cartItems = cart!.items;
   const subtotal = cartItems.reduce(
     (total, item) => total + item.price * item.quantity,
     0
@@ -40,11 +40,9 @@ export default function CartPage() {
             </div>
 
             {/* List of items in the cart */}
-            <div className="divide-y divide-gray-100">
-              {cartItems.map((item) => (
-                <Cartitems key={item.id} product={item}/>
-              ))}
-            </div>
+            {cartItems.map((item) => (
+              <Cartitems key={item.id} product={item}/>
+            ))}
           </section>
 
           <aside className="h-fit rounded-2xl border border-gray-200 dark:border-(--border-color) bg-foreground dark:bg-(--foreground2) p-6 shadow-sm lg:sticky lg:top-8">
