@@ -512,7 +512,7 @@ export default function ProductPage({ params }: ProductPageProps) {
               <div className={!isSelectionValid ? "pointer-events-none opacity-50" : ""}>
                 <AddToCart
                   product={{
-                    id: String(product.product_id),
+                    id: String(selectedVariant?.variant_id ?? product.product_id),
                     title: selectedVariant
                       ? `${product.name} (${selectedVariant.size}${
                           selectedVariant.color ? ` - ${selectedVariant.color}` : ""

@@ -55,6 +55,7 @@ describe("GET /api/products/[id]", () => {
 			description: "Soft cotton socks for everyday use.",
 			price: 89,
 			image_url: "https://example.test/images/classic-cotton-sock.jpg",
+			gender: null,
 			variants: [
 				{
 					variant_id: 10,

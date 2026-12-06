@@ -46,7 +46,7 @@ export async function GET(request?: Request) {
                       picture_url AS image_url,
                       gender
                   FROM Products
-                  WHERE gender = ?
+                  WHERE gender = ? AND price > 0
                   ORDER BY product_id ASC
                   `,
                   [genderParam]
@@ -62,6 +62,7 @@ export async function GET(request?: Request) {
                       picture_url AS image_url,
                       gender
                   FROM Products
+                  WHERE price > 0
                   ORDER BY product_id ASC
                   `
               );
