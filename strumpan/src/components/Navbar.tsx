@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import DarkLogo from '../../public/AEP-white.png';
 import LightLogo from '../../public/AEP.png';
-import CartCount from "./Cart/CartCount"
+import CartNavbar from "./Cart/CartNavbar"
 
 export default async function Navbar() {
     let user = null;
@@ -39,7 +39,7 @@ export default async function Navbar() {
             </Link>
 
             <div className="ml-auto flex items-center">
-                <CartCount />
+                <CartNavbar />
             </div>
             <div>
                 {user ? <LogoutButton /> : <LoginButton />}

@@ -57,7 +57,7 @@ export function OrderSummary({
               const lineTotal = item.price * item.quantity;
               return (
                 <div key={item.id} className="flex gap-4 py-3.5 first:pt-0 last:pb-0">
-                  <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-100">
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-100">
                     {item.picture_url ? (
                       <Image
                         src={item.picture_url}

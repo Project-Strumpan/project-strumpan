@@ -1,9 +1,8 @@
-import { CartContext, CartItem } from "@/context/CartContext"
-import { useContext } from "react"
+import { CartItem, useCart } from "@/context/CartContext"
 import Image from "next/image";
 
 export default function Cartitems ({ product }: { product: CartItem }) {
-    const cart = useContext(CartContext)
+    const cart = useCart()
     return (
     <div
         key={product.id}

@@ -73,7 +73,7 @@ export function StripePaymentForm({ totalGross, disabled, customer, countryCode 
       if (error.type === "card_error" || error.type === "validation_error") {
         setErrorMessage(error.message || "Ett fel uppstod vid betalningen.");
       } else {
-        setErrorMessage("Ett oväntat fel inträffade. Vänligen försök igen.");
+        setErrorMessage("An unexpected error occured. Please try again.");
       }
       setIsProcessing(false);
     }
@@ -93,15 +93,8 @@ export function StripePaymentForm({ totalGross, disabled, customer, countryCode 
 
       {errorMessage && (
         <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 border border-red-200 space-y-2">
-          <p className="font-medium">Betalningsfel</p>
+          <p className="font-medium">Payment failed</p>
           <p>{errorMessage}</p>
-          <p className="text-xs">
-            Försök igen ovan eller{" "}
-            <Link href="/cart" className="font-semibold underline hover:text-red-900">
-              gå tillbaka till varukorgen
-            </Link>
-            .
-          </p>
         </div>
       )}
 

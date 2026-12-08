@@ -1,21 +1,12 @@
 "use client"
 import React from "react";
-import { useContext } from "react"
-import { CartContext } from "@/app/CartContext";
+import { useCart } from "@/app/CartContext";
 import Link from "next/link";
 import Cartitems from "@/components/Cart/CartItems";
 
 export default function CartPage() {
-  const cart = useContext(CartContext);
+  const cart = useCart();
   const cartItems = cart!.items;
-  const subtotal = cartItems.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0
-  );
-
-  const shipping = subtotal >= 300 || subtotal == 0 ? 0 : 15;
-  const total = subtotal + shipping;
-
   return (
     <main className="min-h-screen bg-background px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
@@ -53,20 +44,20 @@ export default function CartPage() {
             <div className="mt-6 space-y-4 text-sm">
               <div className="flex justify-between text-gray-600 dark:text-gray-300">
                 <span>Subtotal</span>
-                <span>{subtotal.toFixed(2)} kr</span>
+                <span>{cart.pricing.subtotalGross.toFixed(2)} kr</span>
               </div>
 
               <div className="flex justify-between text-gray-600 dark:text-gray-300">
                 <span>Shipping</span>
                 <span>
-                  {shipping === 0 ? "Free" : `${shipping.toFixed(2)} kr`}
+                  {cart.pricing.isFreeShipping ? "Free" : `${cart.pricing.shippingGross.toFixed(2)} kr`}
                 </span>
               </div>
 
               <div className="border-t-2 border-gray-100 dark:border-gray-400 pt-4">
                 <div className="flex justify-between text-base font-semibold text-gray-900 dark:text-white">
                   <span>Total</span>
-                  <span>{total.toFixed(2)} kr</span>
+                  <span>{cart.pricing.totalGross.toFixed(2)} kr</span>
                 </div>
               </div>
             </div>
@@ -90,9 +81,6 @@ export default function CartPage() {
               </svg>
             </Link>
 
-            <p className="mt-4 text-center text-xs text-gray-500">
-              Taxes and shipping are calculated at checkout.
-            </p>
           </aside>
         </div>
       </div>

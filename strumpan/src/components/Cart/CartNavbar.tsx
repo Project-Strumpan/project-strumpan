@@ -6,7 +6,7 @@ import CartButton from "./CartButton";
 import Cartitems from "./CartItems";
 import Link from "next/link";
 
-export default function CartCount() {
+export default function CartNavbar() {
     const cart = useContext(CartContext);
     const [isOpen, setIsOpen] = useState(false);
 
@@ -18,7 +18,7 @@ export default function CartCount() {
             onMouseLeave={() => setIsOpen(false)}
         >
             <CartButton
-                onClick={() => setIsOpen(false)}
+                onClick={() => setIsOpen((prev) => !prev)}
                 count={cart?.items.length ?? 0}
                 fill="var(--blackOrWhite)"
             />
@@ -32,21 +32,22 @@ export default function CartCount() {
             )}
 
             {/* Sidebar */}
-            <aside
-                className={`
-                    absolute right-0 top-full mt-2 z-60
-                    h-[90vh] w-screen max-w-md
-                    flex flex-col
-                    bg-white shadow-2xl rounded-lg
-                    dark:bg-neutral-900
-                    transition-all duration-300 ease-in-out
-                    ${isOpen
-                        ? "translate-y-0 opacity-100 visible"
-                        : "-translate-y-4 opacity-0 invisible pointer-events-none"
-                    }
-                `}
-                onMouseEnter={() => setIsOpen(true)}
-                onMouseLeave={() => setIsOpen(false)}
+            <aside className={`
+                absolute right-0 top-full mt-2 z-60
+                h-[90vh] w-screen max-w-md
+                flex flex-col
+                bg-white shadow-2xl rounded-lg
+                dark:bg-neutral-900
+                transition-all
+                duration-300 ease-in-out
+
+                ${
+                    isOpen
+                        ? "translate-y-0 opacity-100 visible pointer-events-auto"
+                        : "-translate-y-3 opacity-0 invisible pointer-events-none"
+                }
+                aria-hidden={!isOpen}
+            `}
             >
                 {/* Header */}
                 <div className="flex items-center justify-between border-b p-6 dark:border-neutral-700">
@@ -57,6 +58,7 @@ export default function CartCount() {
                     <button
                         onClick={() => setIsOpen(false)}
                         className="text-2xl dark:text-white"
+                        aria-label="Close cart"
                     >
                         &times;
                     </button>
