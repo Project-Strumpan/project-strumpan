@@ -541,6 +541,7 @@ return (
                     availableStock:
                       selectedVariant?.available_quantity ?? 0,
                   }}
+                  available={true}
                 />
               </div>
             </div>
