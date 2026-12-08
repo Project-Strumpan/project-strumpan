@@ -10,23 +10,10 @@ type AddToCartProps = {
 };
 
 export default function AddToCart({
-  product,
-  available,
+  product
 }: AddToCartProps) {
   const cart = useCart();
   const productQuantity = cart.getProductQuantity(product.id);
-
-  if (!available) {
-    return (
-      <button
-        type="button"
-        disabled
-        className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gray-100 dark:bg-zinc-800 text-gray-400 dark:text-gray-500 font-semibold cursor-not-allowed border border-gray-200 dark:border-zinc-700"
-      >
-        Slut i lager
-      </button>
-    );
-  }
 
   return (
     <div className="flex flex-col w-full items-center gap-5">
@@ -41,7 +28,7 @@ export default function AddToCart({
               onClick={() =>
                 cart.updateQuantity(product.id, productQuantity - 1)
               }
-              className="text-2xl font-serif text-[#38291f] hover:opacity-50 transition-opacity"
+              className="text-2xl font-serif text-[#38291f] dark:text-[#6c6866] hover:opacity-50 transition-opacity"
               aria-label="Minska antal"
             >
               −
@@ -56,7 +43,7 @@ export default function AddToCart({
               onClick={() =>
                 cart.updateQuantity(product.id, productQuantity + 1)
               }
-              className="text-2xl font-serif text-[#38291f] hover:opacity-50 transition-opacity"
+              className="text-2xl font-serif text-[#38291f] dark:text-[#6c6866] hover:opacity-50 transition-opacity"
               aria-label="Öka antal"
             >
               +
@@ -64,16 +51,13 @@ export default function AddToCart({
 
           </div>
 
-          <p className="text-sm font-serif text-[#716153]">
-            {productQuantity} st tillagda i varukorgen
-          </p>
 
           <button
             type="button"
             onClick={() => cart.removeItem(product.id)}
             className="text-xs text-[#9b8876] underline underline-offset-4 hover:text-[#38291f] transition-colors"
           >
-            Ta bort från varukorgen
+            Remove from cart
           </button>
         </>
       ) : (
@@ -95,9 +79,10 @@ export default function AddToCart({
             duration-300
           "
         >
-          Lägg till i varukorgen
+          Add to cart
         </button>
       )}
     </div>
   );
 }
+

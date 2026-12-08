@@ -19,7 +19,7 @@ const GENDER_LABELS: Record<ProductGender, string> = {
   uni: "Unisex",
 };
 
-function resolveImageSrc(imageUrl?: string | null): string | null {
+function  resolveImageSrc(imageUrl?: string | null): string | null {
   if (!imageUrl) return null;
 
   const trimmed = imageUrl.trim();
@@ -131,14 +131,13 @@ export default function ProductCatalog() {
       </div>
     );
   } 
-  //#endregion
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-zinc-800">
+        <h1 className="text-3xl font-bold tracking-tight text-zinc-800 dark:text-(--text-color-headings)">
           Socks &amp; Assortment
         </h1>
-        <p className="mt-2 text-sm text-gray-600">
+        <p className="mt-2 text-sm text-gray-600 dark:text-(--text-color-subheadings)">
           Explore our range of comfortable socks for every occasion.
         </p>
       </div>
@@ -148,7 +147,7 @@ export default function ProductCatalog() {
         <div className="flex flex-col gap-1.5 flex-1 min-w-[140px]">
           <label
             htmlFor="gender-filter"
-            className="text-xs font-semibold text-zinc-800 uppercase tracking-wider"
+            className="text-xs font-semibold text-zinc-800 dark:text-mauve-500 uppercase tracking-wider"
           >
             Gender
           </label>
@@ -167,10 +166,10 @@ export default function ProductCatalog() {
           </select>
         </div>
 
-        <div className="flex flex-col gap-1.5 flex-1 min-w-[140px]">
+        <div className="flex flex-col gap-1.5 flex-1 min-w-35">
           <label
             htmlFor="size-filter"
-            className="text-xs font-semibold text-zinc-800 uppercase tracking-wider"
+            className="text-xs font-semibold text-zinc-800 dark:text-mauve-500 uppercase tracking-wider"
           >
             Size
           </label>
@@ -189,10 +188,10 @@ export default function ProductCatalog() {
           </select>
         </div>
 
-        <div className="flex flex-col gap-1.5 flex-1 min-w-[140px]">
+        <div className="flex flex-col gap-1.5 flex-1 min-w-35">
           <label
             htmlFor="price-filter"
-            className="text-xs font-semibold text-zinc-800 uppercase tracking-wider"
+            className="text-xs font-semibold text-zinc-800 dark:text-mauve-500 uppercase tracking-wider"
           >
             Max price (kr)
           </label>
@@ -220,7 +219,7 @@ export default function ProductCatalog() {
         </button>
       </div>
 
-      <p className="text-sm text-zinc-800 mb-6">
+      <p className="text-sm text-zinc-800 dark:text-(--text-color) mb-6">
         Showing{" "}
         <span className="font-semibold text-white">
           {filteredProducts.length}
@@ -258,7 +257,7 @@ export default function ProductCatalog() {
                 className="group flex flex-col justify-between rounded-xl bg-foreground p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md hover:border-indigo-500 dark:hover:border-indigo-500"
               >
                 <div>
-                  <div className="relative w-full h-48 mb-4 overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800 flex items-center justify-center">
+                  <div className="relative w-full h-80 mb-4 overflow-hidden rounded-lg bg-gray-100 dark:bg-zinc-800 flex items-center justify-center">
                     {resolvedSrc && !hasImageError ? (
                       <img
                         src={resolvedSrc}
@@ -271,6 +270,20 @@ export default function ProductCatalog() {
                         }}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                       />
+                      /* next.js image version
+                      <Image
+                        src={resolvedSrc}
+                        alt={product.name}
+                        onError={() => {
+                          setImageErrors((prev) => ({
+                            ...prev,
+                            [product.product_id]: true,
+                          }));
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                      /> */
                     ) : (
                       <span className="text-xs text-gray-400 dark:text-gray-500 font-medium">
                         No image
@@ -279,7 +292,7 @@ export default function ProductCatalog() {
                   </div>
 
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-lg font-semibold text-zinc-800 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                    <h2 className="text-lg font-semibold text-zinc-800 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                       {product.name}
                     </h2>
                     {product.gender && (
