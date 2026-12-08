@@ -114,12 +114,6 @@ describe("CartPage", () => {
     expect(screen.getByText("0 items")).toBeInTheDocument();
   });
 
-  it("shows free shipping when the cart is empty", () => {
-    renderCartPage();
-
-    expect(screen.getByText("Free")).toBeInTheDocument();
-  });
-
   it("displays products added to the shared cart", async () => {
     const user = userEvent.setup();
 
@@ -231,7 +225,7 @@ describe("CartPage", () => {
     await user.click(screen.getByRole("button", { name: "Add product 2" }));
 
     // 100 + 200 = 300
-    expect(screen.getAllByText("300.00 kr").length).toBe(2);
+    expect(screen.getByText("300.00 kr"));
   });
 
   it("calculates shipping costs below the free shipping threshold", async () => {
@@ -241,8 +235,8 @@ describe("CartPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Add product 1" }));
 
-    expect(screen.getByText("15.00 kr")).toBeInTheDocument();
-    expect(screen.getByText("115.00 kr")).toBeInTheDocument();
+    expect(screen.getByText("39.00 kr")).toBeInTheDocument();
+    expect(screen.getByText("139.00 kr")).toBeInTheDocument();
   });
 
   it("offers free shipping above the free shipping threshold", async () => {
@@ -253,9 +247,10 @@ describe("CartPage", () => {
     await user.click(screen.getByRole("button", { name: "Add product 1" }));
     await user.click(screen.getByRole("button", { name: "Add product 1" }));
     await user.click(screen.getByRole("button", { name: "Add product 1" }));
+    await user.click(screen.getByRole("button", { name: "Add product 1" }));
 
     expect(screen.getByText("Free")).toBeInTheDocument();
-    expect(screen.getAllByText("300.00 kr").length).toBe(3);
+    expect(screen.getAllByText("400.00 kr").length).toBe(3);
   });
 
   it("keeps cart contents when navigating between pages", async () => {

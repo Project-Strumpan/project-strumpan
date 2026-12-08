@@ -29,12 +29,14 @@ export default function AddToCart({
                 cart.updateQuantity(product.id, productQuantity - 1)
               }
               className="text-2xl font-serif text-[#38291f] dark:text-[#6c6866] hover:opacity-50 transition-opacity"
-              aria-label="Minska antal"
+              aria-label="Decrease quantity"
             >
               −
             </button>
 
-            <span className="min-w-7.5 text-center text-2xl font-serif text-[#211912] dark:text-(--text-color) tabular-nums">
+            <span className="min-w-7.5 text-center text-2xl font-serif text-[#211912] dark:text-(--text-color) tabular-nums" 
+              aria-label="Product quantity"
+            >
               {productQuantity}
             </span>
 
@@ -44,7 +46,7 @@ export default function AddToCart({
                 cart.updateQuantity(product.id, productQuantity + 1)
               }
               className="text-2xl font-serif text-[#38291f] dark:text-[#6c6866] hover:opacity-50 transition-opacity"
-              aria-label="Öka antal"
+              aria-label="Increase quantity"
             >
               +
             </button>
@@ -56,6 +58,7 @@ export default function AddToCart({
             type="button"
             onClick={() => cart.removeItem(product.id)}
             className="text-xs text-[#9b8876] underline underline-offset-4 hover:text-[#38291f] transition-colors"
+            aria-label="Remove product from cart"
           >
             Remove from cart
           </button>

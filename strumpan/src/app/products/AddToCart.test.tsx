@@ -28,6 +28,12 @@ function renderComponent() {
     );
 }
 
+const addToCartText: string = "Add to cart";
+const increaseQuantityLabel: string = "Increase quantity"
+const decreaseQuantityLabel: string = "Decrease quantity"
+const productQuantityLabel: string = "Product quantity"
+
+
 afterEach(() => {
     cleanup();
     localStorage.clear();
@@ -39,15 +45,15 @@ describe("AddToCart", () => {
         renderComponent();
 
         expect(
-            screen.getByText("Lägg till i varukorgen")
+            screen.getByText(addToCartText)
         ).toBeInTheDocument();
 
         expect(
-            screen.queryByRole("button", { name: /increase quantity/i })
+            screen.queryByRole("button", { name: increaseQuantityLabel})
         ).not.toBeInTheDocument();
 
         expect(
-            screen.queryByRole("button", { name: /decrease quantity/i })
+            screen.queryByRole("button", { name: decreaseQuantityLabel })
         ).not.toBeInTheDocument();
     });
 
@@ -57,15 +63,15 @@ describe("AddToCart", () => {
         renderComponent();
 
         await user.click(
-            screen.getByText("Lägg till i varukorgen")
+            screen.getByText(addToCartText)
         );
 
         expect(
-            screen.getByRole("button", { name: /Öka antal/i })
+            screen.getByRole("button", { name: increaseQuantityLabel })
         ).toBeInTheDocument();
 
         expect(
-            screen.getByRole("button", { name: /Minska antal/i })
+            screen.getByRole("button", { name: decreaseQuantityLabel })
         ).toBeInTheDocument();
     });
 
@@ -75,14 +81,14 @@ describe("AddToCart", () => {
         renderComponent();
 
         await user.click(
-            screen.getByText("Lägg till i varukorgen")
+            screen.getByText(addToCartText)
         );
 
         await user.click(
-            screen.getByRole("button", { name: /Öka antal/i })
+            screen.getByRole("button", { name: increaseQuantityLabel })
         );
 
-        expect(screen.getByText("2 st tillagda i varukorgen")).toBeInTheDocument();
+        expect(screen.getByLabelText(productQuantityLabel)).toHaveTextContent("2");
     });
 
     it("The customer should be able to decrease the quantity of product to be added to the cart", async () => {
@@ -90,18 +96,18 @@ describe("AddToCart", () => {
 
         renderComponent();
         await user.click(
-            screen.getByText("Lägg till i varukorgen")
+            screen.getByText(addToCartText)
         );
 
         await user.click(
-            screen.getByRole("button", { name: /Öka antal/i })
+            screen.getByRole("button", { name: increaseQuantityLabel })
         );
 
         await user.click(
-            screen.getByRole("button", { name: /Minska antal/i })
+            screen.getByRole("button", { name: decreaseQuantityLabel })
         );
 
-        expect(screen.getByText("1 st tillagda i varukorgen")).toBeInTheDocument();
+        expect(screen.getByLabelText(productQuantityLabel)).toHaveTextContent("1");
     });
  
     it("Buttons to change the quantity of the product shouldn’t be visible upon opening the page", async () => {
@@ -110,15 +116,15 @@ describe("AddToCart", () => {
         renderComponent();
         screen.debug()
         await user.click(
-            screen.getByText("Lägg till i varukorgen")
+            screen.getByText(addToCartText)
         );
 
         await user.click(
-            screen.getByRole("button", { name: /Minska antal/i })
+            screen.getByRole("button", { name: decreaseQuantityLabel })
         );
 
         expect(
-            screen.getByText("Lägg till i varukorgen")
+            screen.getByText(addToCartText)
         ).toBeInTheDocument();
     });
 });
