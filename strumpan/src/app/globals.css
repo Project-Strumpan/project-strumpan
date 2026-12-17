@@ -1,26 +1,63 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #E7DDD0;
+  --foreground: #EDE6DD;
+  --surface: #EDE6DD;
+  --blackOrWhite: #111;
+  --button: #3A2C21;
+  --text-color: #111;
+  --text-color-headings: #111;
+  --text-color-subheadings: #3A2C21;
+}
+button:hover {
+  --button: #594333;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
+.admin-light {
+  --background: #E7DDD0; 
+  --foreground: #EDE6DD;
+  --surface: #EDE6DD;
+  --blackOrWhite: #111;
+  --button: #3A2C21;
+  --text-color: #111;
+  --text-color-headings: #111;
+  --text-color-subheadings: #3A2C21;
+  
+  background-color: var(--background);
+  color: var(--text-color);
+  color-scheme: light; 
+}
+
 @media (prefers-color-scheme: dark) {
+  ::placeholder {
+    color:#807e7d;
+  }
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #181a1b;
+    --foreground:#1f2020;
+    --foreground2:#1d1f20;
+    --text-color: #d6d4d1;
+    --text-color-headings: #dd562a;
+    --text-color-subheadings: #f0bda0;
+    --text-footer1: #d6d4d1;
+    --border-color: var(--color-gray-800);
+    --input-border: #393735;
+    --navbar: #252524;
+    --blackOrWhite: #ffffffea;
   }
 }
 
 body {
   background: var(--background);
-  color: var(--foreground);
+  color: var(--text-color);
   font-family: Arial, Helvetica, sans-serif;
 }
